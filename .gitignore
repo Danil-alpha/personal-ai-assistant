@@ -32,3 +32,12 @@ go.work.sum
 # Editor/IDE
 # .idea/
 # .vscode/
+
+# Дополнительные секреты и локальные данные
+.env.*
+!.env.example
+bin/
+dist/
+data/
+logs/
+*.log

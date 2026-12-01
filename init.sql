@@ -1,3 +1,4 @@
+CREATE DATABASE litellm_db;
 CREATE EXTENSION IF NOT EXISTS vector;
 
 -- Общие сессии между интерфейсами (CLI, Telegram и др.)
@@ -28,7 +29,7 @@ CREATE TABLE IF NOT EXISTS memories (
     user_id TEXT NOT NULL,
     content TEXT NOT NULL,
     tags TEXT[] DEFAULT '{}',
-    embedding vector(1536),
+    embedding vector(1536), -- совпадает с dimensions в litellm_config.yaml
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

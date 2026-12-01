@@ -74,41 +74,84 @@ type ChatResponse struct {
 	} `json:"usage"`
 }
 
-func (c *Client) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, error) {
-	body, err := json.Marshal(req)
+type embeddingRequest struct {
+	Model string   `json:"model"`
+	Input []string `json:"input"`
+}
+
+type embeddingResponse struct {
+	Data []struct {
+		Embedding []float64 `json:"embedding"`
+		Index     int       `json:"index"`
+	} `json:"data"`
+	Usage struct {
+		PromptTokens int `json:"prompt_tokens"`
+		TotalTokens  int `json:"total_tokens"`
+	} `json:"usage"`
+}
+
+func (c *Client) doJSON(ctx context.Context, path string, payload, out any) error {
+	body, err := json.Marshal(payload)
 	if err != nil {
-		return nil, fmt.Errorf("marshal chat request: %w", err)
+		return fmt.Errorf("marshal %s request: %w", path, err)
 	}
 
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/v1/chat/completions", bytes.NewReader(body))
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+path, bytes.NewReader(body))
 	if err != nil {
-		return nil, fmt.Errorf("create http request: %w", err)
+		return fmt.Errorf("create http request: %w", err)
 	}
 	httpReq.Header.Set("Content-Type", "application/json")
 	httpReq.Header.Set("Authorization", "Bearer "+c.apiKey)
 
 	resp, err := c.httpClient.Do(httpReq)
 	if err != nil {
-		return nil, fmt.Errorf("send request to gateway: %w", err)
+		return fmt.Errorf("send request to gateway: %w", err)
 	}
 	defer resp.Body.Close()
 
 	respBytes, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, fmt.Errorf("read gateway response: %w", err)
+		return fmt.Errorf("read gateway response: %w", err)
 	}
-
 	if resp.StatusCode >= 400 {
-		return nil, fmt.Errorf("gateway status %d: %s", resp.StatusCode, string(respBytes))
+		return fmt.Errorf("gateway status %d: %s", resp.StatusCode, string(respBytes))
 	}
+	if err := json.Unmarshal(respBytes, out); err != nil {
+		return fmt.Errorf("unmarshal %s response: %w", path, err)
+	}
+	return nil
+}
 
+func (c *Client) Chat(ctx context.Context, req ChatRequest) (*ChatResponse, error) {
 	var chatResp ChatResponse
-	if err := json.Unmarshal(respBytes, &chatResp); err != nil {
-		return nil, fmt.Errorf("unmarshal chat response: %w", err)
+	if err := c.doJSON(ctx, "/v1/chat/completions", req, &chatResp); err != nil {
+		return nil, err
 	}
 	if len(chatResp.Choices) == 0 {
 		return nil, fmt.Errorf("empty choices from gateway")
 	}
-
 	return &chatResp, nil
+}
+
+func (c *Client) Embed(ctx context.Context, model string, texts []string) ([][]float64, error) {
+	if len(texts) == 0 {
+		return nil, fmt.Errorf("embed: empty input")
+	}
+
+	var resp embeddingResponse
+	if err := c.doJSON(ctx, "/v1/embeddings", embeddingRequest{Model: model, Input: texts}, &resp); err != nil {
+		return nil, err
+	}
+	if len(resp.Data) == 0 {
+		return nil, fmt.Errorf("empty embeddings from gateway")
+	}
+
+	vecs := make([][]float64, len(resp.Data))
+	for i, d := range resp.Data {
+		if len(d.Embedding) == 0 {
+			return nil, fmt.Errorf("empty embedding at index %d", i)
+		}
+		vecs[i] = d.Embedding
+	}
+	return vecs, nil
 }

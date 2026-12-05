@@ -1,7 +1,9 @@
 package sandbox
 
 import (
+	"errors"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -88,6 +90,63 @@ func Resolve(root, userPath string) (string, string, error) {
 
 func escapesRoot(rel string) bool {
 	return rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
+// ResolveAllowMissing работает как Resolve, но допускает, что конечный путь ещё не существует
+// (например, файл, который только планируется создать). Ближайший существующий предок
+// проходит те же проверки на symlink и выход за пределы root.
+func ResolveAllowMissing(root, userPath string) (string, string, error) {
+	abs, rel, err := Resolve(root, userPath)
+	if err == nil {
+		return abs, rel, nil
+	}
+	if !errors.Is(err, os.ErrNotExist) {
+		return "", "", err
+	}
+
+	if strings.ContainsRune(userPath, '\x00') {
+		return "", "", fmt.Errorf("path contains null byte")
+	}
+	if filepath.IsAbs(userPath) || filepath.VolumeName(userPath) != "" {
+		return "", "", fmt.Errorf("absolute or device path is not allowed: %q", userPath)
+	}
+	clean := filepath.Clean(userPath)
+	if escapesRoot(clean) {
+		return "", "", fmt.Errorf("path escapes workspace: %q", userPath)
+	}
+
+	absRoot, err := filepath.Abs(root)
+	if err != nil {
+		return "", "", fmt.Errorf("resolve workspace root: %w", err)
+	}
+	rootResolved, err := filepath.EvalSymlinks(absRoot)
+	if err != nil {
+		return "", "", fmt.Errorf("resolve workspace root symlinks: %w", err)
+	}
+
+	parent := clean
+	for {
+		parent = filepath.Dir(parent)
+		resolved, err := filepath.EvalSymlinks(filepath.Join(rootResolved, parent))
+		if err == nil {
+			relParent, err := filepath.Rel(rootResolved, resolved)
+			if err != nil {
+				return "", "", fmt.Errorf("resolve relative path: %w", err)
+			}
+			if filepath.IsAbs(relParent) || escapesRoot(relParent) {
+				return "", "", fmt.Errorf("path escapes workspace: %q", userPath)
+			}
+			missing := clean
+			if filepath.ToSlash(parent) != "." {
+				missing = strings.TrimPrefix(filepath.ToSlash(clean), filepath.ToSlash(parent)+"/")
+			}
+			rel := filepath.ToSlash(filepath.Join(relParent, missing))
+			return filepath.Join(resolved, filepath.FromSlash(missing)), rel, nil
+		}
+		if !errors.Is(err, os.ErrNotExist) || parent == "." || parent == string(filepath.Separator) || parent == "" {
+			return "", "", err
+		}
+	}
 }
 
 // IsBlocked сообщает, указывает ли относительный путь на чувствительный файл,

@@ -3,6 +3,7 @@ package sandbox
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -120,6 +121,63 @@ func TestResolve_AllowsSymlinkInsideRoot(t *testing.T) {
 	}
 	if rel != "real.txt" {
 		t.Fatalf("rel = %q, want real.txt", rel)
+	}
+}
+
+func TestResolveAllowMissing_ExistingPath(t *testing.T) {
+	root := t.TempDir()
+	writeTestFile(t, filepath.Join(root, "a.txt"), "x")
+
+	abs, rel, err := ResolveAllowMissing(root, "a.txt")
+	if err != nil {
+		t.Fatalf("ResolveAllowMissing: %v", err)
+	}
+	if rel != "a.txt" || filepath.Base(abs) != "a.txt" {
+		t.Fatalf("ResolveAllowMissing = %q, %q", abs, rel)
+	}
+}
+
+func TestResolveAllowMissing_DeepMissingPath(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, "exists"), 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+
+	for _, tc := range []struct{ input, wantRel string }{
+		{"new.txt", "new.txt"},
+		{"exists/new.txt", "exists/new.txt"},
+		{"exists/deep/er/new.txt", "exists/deep/er/new.txt"},
+		{"missing/dir/file.txt", "missing/dir/file.txt"},
+	} {
+		abs, rel, err := ResolveAllowMissing(root, tc.input)
+		if err != nil {
+			t.Fatalf("ResolveAllowMissing(%q): %v", tc.input, err)
+		}
+		if rel != tc.wantRel {
+			t.Errorf("ResolveAllowMissing(%q) rel = %q, want %q", tc.input, rel, tc.wantRel)
+		}
+		if !strings.HasPrefix(abs, root) {
+			t.Errorf("ResolveAllowMissing(%q) abs = %q outside root", tc.input, abs)
+		}
+	}
+}
+
+func TestResolveAllowMissing_RejectsTraversal(t *testing.T) {
+	root := t.TempDir()
+	for _, input := range []string{"..", "../outside.txt", "a/../../outside.txt"} {
+		if _, _, err := ResolveAllowMissing(root, input); err == nil {
+			t.Errorf("ResolveAllowMissing(%q): expected error, got nil", input)
+		}
+	}
+}
+
+func TestResolveAllowMissing_RejectsAbsoluteAndNull(t *testing.T) {
+	root := t.TempDir()
+	if _, _, err := ResolveAllowMissing(root, filepath.Join(root, "x.txt")); err == nil {
+		t.Fatal("absolute path: expected error, got nil")
+	}
+	if _, _, err := ResolveAllowMissing(root, "a\x00b"); err == nil {
+		t.Fatal("null byte: expected error, got nil")
 	}
 }
 

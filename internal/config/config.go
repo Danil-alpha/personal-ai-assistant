@@ -25,10 +25,20 @@ type Config struct {
 	SummaryAfterMessages int
 	SummaryKeepRecent    int
 	SummaryMaxChars      int
+	ShellSandboxImage    string
+	ShellTimeoutSec      int
+	MCPServerName        string
+	MCPServerCommand     string
+	MCPServerArgs        []string
 }
 
 func Load() (*Config, error) {
 	_ = godotenv.Load()
+
+	var mcpArgs []string
+	if rawArgs := strings.TrimSpace(os.Getenv("MCP_SERVER_ARGS")); rawArgs != "" {
+		mcpArgs = strings.Fields(rawArgs)
+	}
 
 	cfg := &Config{
 		DatabaseURL:          os.Getenv("DATABASE_URL"),
@@ -46,6 +56,11 @@ func Load() (*Config, error) {
 		SummaryAfterMessages: getEnvInt("SUMMARY_AFTER_MESSAGES", 30),
 		SummaryKeepRecent:    getEnvInt("SUMMARY_KEEP_RECENT", 10),
 		SummaryMaxChars:      getEnvInt("SUMMARY_MAX_CHARS", 2000),
+		ShellSandboxImage:    os.Getenv("SHELL_SANDBOX_IMAGE"),
+		ShellTimeoutSec:      getEnvInt("SHELL_TIMEOUT_SEC", 15),
+		MCPServerName:        getEnvOrDefault("MCP_SERVER_NAME", "default"),
+		MCPServerCommand:     os.Getenv("MCP_SERVER_COMMAND"),
+		MCPServerArgs:        mcpArgs,
 	}
 
 	if cfg.LiteLLMMasterKey == "" {

@@ -51,6 +51,8 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("init tools registry: %w", err)
 	}
+	cleanupTools := tools.RegisterExtensions(ctx, fileReg, cfg, logger)
+	defer cleanupTools()
 
 	gw := gateway.NewClient(cfg.LiteLLMURL, cfg.LiteLLMMasterKey)
 	recaller := memory.NewService(st, gw, memory.Config{

@@ -68,6 +68,8 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("init tools registry: %w", err)
 	}
+	cleanupTools := tools.RegisterExtensions(ctx, registry, cfg, logger)
+	defer cleanupTools()
 
 	instructions, err := registry.LoadInstructions()
 	if err != nil {

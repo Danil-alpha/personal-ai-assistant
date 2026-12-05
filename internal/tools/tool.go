@@ -106,3 +106,10 @@ func (r *Registry) RequiresApproval(name string) bool {
 	required, ok := tool.(ApprovalRequired)
 	return ok && required.RequiresApproval()
 }
+
+func (r *Registry) RegisterShell(opts ShellOptions) {
+	if opts.WorkspaceRoot == "" {
+		opts.WorkspaceRoot = r.root
+	}
+	r.Register(NewShellTool(opts))
+}

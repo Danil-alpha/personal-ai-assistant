@@ -23,6 +23,7 @@ type Config struct {
 	ToolTimeout   time.Duration
 	RecallTimeout time.Duration
 	Summary       SummaryConfig
+	Approver      Approver
 }
 
 func (c Config) withDefaults() Config {
@@ -54,6 +55,7 @@ type Runner struct {
 	gateway  *gateway.Client
 	tools    *tools.Registry
 	recaller Recaller
+	approver Approver
 	logger   *slog.Logger
 }
 
@@ -68,6 +70,7 @@ func NewRunner(cfg Config, st *store.Store, gw *gateway.Client, registry *tools.
 		gateway:  gw,
 		tools:    registry,
 		recaller: recaller,
+		approver: cfg.Approver,
 		logger:   logger,
 	}
 }
@@ -187,7 +190,23 @@ func (r *Runner) RunTurn(ctx context.Context, sessionID, userInput string) (Turn
 			)
 
 			toolCtx, cancelTool := context.WithTimeout(ctx, r.cfg.ToolTimeout)
-			output := executeToolCall(toolCtx, r.tools, call)
+			denied, err := authorizeToolCall(ctx, r.approver, r.tools, call)
+			if err != nil {
+				cancelTool()
+				return TurnResult{}, fmt.Errorf("approve tool call (step %d, call %s): %w", step, call.ID, err)
+			}
+
+			output := denied
+			if output == "" {
+				output = executeToolCall(toolCtx, r.tools, call)
+			} else {
+				r.logger.Warn("tool call denied by user",
+					"session_id", sessionID,
+					"step", step,
+					"tool", call.Function.Name,
+					"tool_call_id", call.ID,
+				)
+			}
 			cancelTool()
 
 			if _, err := r.store.AppendMessage(ctx, store.Message{

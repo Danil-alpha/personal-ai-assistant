@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"strings"
@@ -19,7 +20,7 @@ import (
 const (
 	userID       = "local"
 	channel      = "cli"
-	systemPrompt = "Ты персональный ИИ-ассистент разработчика. Отвечай кратко и по делу. Если нужны фактические данные или действия — используй доступные инструменты."
+	systemPrompt = "Ты персональный ИИ-ассистент разработчика. Отвечай кратко и по делу. Если нужны фактические данные или действия — используй доступные инструменты. Изменения файлов требуют подтверждения пользователя: если вызов отклонён, не повторяй его, а уточни у пользователя, что сделать."
 	messageLimit = 50
 )
 
@@ -50,14 +51,15 @@ func run(logger *slog.Logger) error {
 	}
 
 	fmt.Print("Сообщение: ")
-	scanner := bufio.NewScanner(os.Stdin)
-	if !scanner.Scan() {
-		if err := scanner.Err(); err != nil {
+	stdin := bufio.NewReader(os.Stdin)
+	line, err := stdin.ReadString('\n')
+	if err != nil && strings.TrimSpace(line) == "" {
+		if err != io.EOF {
 			return fmt.Errorf("read input: %w", err)
 		}
 		return fmt.Errorf("пустой ввод")
 	}
-	prompt := strings.TrimSpace(scanner.Text())
+	prompt := strings.TrimSpace(line)
 	if prompt == "" {
 		return fmt.Errorf("пустое сообщение")
 	}
@@ -92,6 +94,7 @@ func run(logger *slog.Logger) error {
 		SystemPrompt: fullSystemPrompt,
 		MaxSteps:     6,
 		HistoryLimit: messageLimit,
+		Approver:     newInteractiveApprover(stdin, os.Stdout),
 		Summary: agent.SummaryConfig{
 			Enabled:       cfg.SummaryEnabled,
 			AfterMessages: cfg.SummaryAfterMessages,

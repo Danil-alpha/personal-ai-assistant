@@ -41,3 +41,5 @@ dist/
 data/
 logs/
 *.log
+.gocache/
+.gopath/

@@ -4,17 +4,31 @@ import (
 	"strings"
 )
 
-// BuildSystemPrompt собирает системный промпт с опциональными инструкциями проекта и саммари сессии.
-func BuildSystemPrompt(basePrompt, instructions, sessionSummary string) string {
-	var parts []string
-	if b := strings.TrimSpace(basePrompt); b != "" {
-		parts = append(parts, b)
-	}
+// BuildSystemPrompt собирает системный промпт с опциональными инструкциями проекта.
+func BuildSystemPrompt(basePrompt, instructions string) string {
+	prompt := appendSection("", basePrompt)
 	if instructions = strings.TrimSpace(instructions); instructions != "" {
-		parts = append(parts, "## Инструкции проекта\n"+instructions)
+		prompt = appendSection(prompt, "## Инструкции проекта\n"+instructions)
 	}
+	return prompt
+}
+
+// AppendSummary добавляет к системному промпту саммари предыдущих сообщений сессии.
+func AppendSummary(prompt, sessionSummary string) string {
 	if s := strings.TrimSpace(sessionSummary); s != "" {
-		parts = append(parts, "## Контекст предыдущих сообщений\n"+s)
+		return appendSection(prompt, "## Контекст предыдущих сообщений\n"+s)
 	}
-	return strings.Join(parts, "\n\n")
+	return prompt
+}
+
+// appendSection добавляет секцию к промпту через пустую строку, пропуская пустые части.
+func appendSection(prompt, section string) string {
+	switch {
+	case strings.TrimSpace(section) == "":
+		return prompt
+	case strings.TrimSpace(prompt) == "":
+		return section
+	default:
+		return strings.TrimSpace(prompt) + "\n\n" + section
+	}
 }

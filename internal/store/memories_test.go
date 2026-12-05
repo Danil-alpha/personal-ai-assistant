@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// newTestMemoriesStore подключается к БД из TEST_DATABASE_URL и создаёт id тестового пользователя,
-// воспоминания которого удаляются после теста. Без переменной тест пропускается.
-func newTestMemoriesStore(t *testing.T) (*Store, string) {
+// newTestStore подключается к БД из TEST_DATABASE_URL и создаёт id тестового пользователя,
+// воспоминания и сессии которого удаляются после теста. Без переменной тест пропускается.
+func newTestStore(t *testing.T) (*Store, string) {
 	t.Helper()
 	databaseURL := os.Getenv("TEST_DATABASE_URL")
 	if databaseURL == "" {
@@ -28,7 +28,7 @@ func newTestMemoriesStore(t *testing.T) (*Store, string) {
 	}
 	t.Cleanup(st.Close)
 
-	userID := fmt.Sprintf("test-memory-%d", time.Now().UnixNano())
+	userID := fmt.Sprintf("test-store-%d", time.Now().UnixNano())
 	t.Cleanup(func() {
 		conn, err := pgx.Connect(context.Background(), databaseURL)
 		if err != nil {
@@ -37,8 +37,10 @@ func newTestMemoriesStore(t *testing.T) (*Store, string) {
 		}
 		defer conn.Close(context.Background())
 		// Удаляем и суффиксы: тесты создают пользователей вида userID + "-other".
-		if _, err := conn.Exec(context.Background(), `DELETE FROM memories WHERE user_id LIKE $1`, userID+"%"); err != nil {
-			t.Errorf("cleanup %s: %v", userID, err)
+		for _, table := range []string{"memories", "sessions"} {
+			if _, err := conn.Exec(context.Background(), `DELETE FROM `+table+` WHERE user_id LIKE $1`, userID+"%"); err != nil {
+				t.Errorf("cleanup %s: %v", userID, err)
+			}
 		}
 	})
 	return st, userID
@@ -52,7 +54,7 @@ func basisVector(dims, i int) []float64 {
 }
 
 func TestMemoriesInsertAndSearch(t *testing.T) {
-	st, userID := newTestMemoriesStore(t)
+	st, userID := newTestStore(t)
 	ctx := context.Background()
 	const dims = 1536 // размерность колонки embedding в init.sql
 
@@ -120,7 +122,7 @@ func TestMemoriesInsertAndSearch(t *testing.T) {
 }
 
 func TestMemoriesInsertRejectsWrongDimensions(t *testing.T) {
-	st, userID := newTestMemoriesStore(t)
+	st, userID := newTestStore(t)
 
 	if _, err := st.InsertMemory(context.Background(), Memory{UserID: userID, Content: "short"}, []float64{1, 0, 0}); err == nil {
 		t.Fatal("InsertMemory with 3 dimensions: expected error, got nil")

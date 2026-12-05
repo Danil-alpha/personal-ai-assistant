@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     user_id TEXT NOT NULL,
     active_channel TEXT NOT NULL,
     summary TEXT DEFAULT '',
+    summary_cutoff_message_id BIGINT, -- саммари покрывает сообщения с id до этого включительно; NULL — саммари нет
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

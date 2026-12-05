@@ -38,7 +38,7 @@ func (s *Store) ListMessages(ctx context.Context, sessionID string, limit int) (
 		limit = 50
 	}
 
-	rows, err := s.pool.Query(ctx, `
+	return s.queryMessages(ctx, `
 		SELECT id, session_id::text, role, content,
 		       COALESCE(tool_calls, 'null'::jsonb),
 		       COALESCE(tool_call_id, ''),
@@ -50,6 +50,22 @@ func (s *Store) ListMessages(ctx context.Context, sessionID string, limit int) (
 			LIMIT $2
 		) sub
 		ORDER BY id ASC`, sessionID, limit)
+}
+
+// ListMessagesAfter возвращает все сообщения сессии с id больше afterMessageID, от старых к новым.
+func (s *Store) ListMessagesAfter(ctx context.Context, sessionID string, afterMessageID int64) ([]Message, error) {
+	return s.queryMessages(ctx, `
+		SELECT id, session_id::text, role, content,
+		       COALESCE(tool_calls, 'null'::jsonb),
+		       COALESCE(tool_call_id, ''),
+		       tokens_estimate, created_at
+		FROM messages
+		WHERE session_id = $1::uuid AND id > $2
+		ORDER BY id ASC`, sessionID, afterMessageID)
+}
+
+func (s *Store) queryMessages(ctx context.Context, sql string, args ...any) ([]Message, error) {
+	rows, err := s.pool.Query(ctx, sql, args...)
 	if err != nil {
 		return nil, fmt.Errorf("query messages: %w", err)
 	}

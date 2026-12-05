@@ -7,6 +7,7 @@ import (
 
 type Session struct {
 	ID, UserID, ActiveChannel, Summary string
+	SummaryCutoffID                    int64 // id последнего сообщения, которое покрывает Summary; 0 — саммари нет
 	CreatedAt, UpdatedAt               time.Time
 }
 type Message struct {

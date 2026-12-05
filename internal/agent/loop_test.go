@@ -73,7 +73,7 @@ func TestLoadInstructionsUsesWorkspaceRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadInstructions: %v", err)
 	}
-	prompt := BuildSystemPrompt("base", instructions, "summary")
+	prompt := AppendSummary(BuildSystemPrompt("base", instructions), "summary")
 	for _, want := range []string{"project rules", "skill rules", "summary"} {
 		if !strings.Contains(prompt, want) {
 			t.Errorf("system prompt %q missing %q", prompt, want)
@@ -82,11 +82,23 @@ func TestLoadInstructionsUsesWorkspaceRegistry(t *testing.T) {
 }
 
 func TestBuildSystemPrompt(t *testing.T) {
-	prompt := BuildSystemPrompt("Base prompt", "Rule 1", "Summary text")
+	prompt := AppendSummary(BuildSystemPrompt("Base prompt", "Rule 1"), "Summary text")
 	if !strings.Contains(prompt, "Base prompt") ||
 		!strings.Contains(prompt, "Rule 1") ||
 		!strings.Contains(prompt, "Summary text") {
 		t.Fatalf("expected all sections in system prompt, got:\n%s", prompt)
+	}
+	if want := "Base prompt\n\n## Инструкции проекта\nRule 1\n\n## Контекст предыдущих сообщений\nSummary text"; prompt != want {
+		t.Fatalf("system prompt layout =\n%s\nwant:\n%s", prompt, want)
+	}
+}
+
+func TestAppendSummary(t *testing.T) {
+	if got := AppendSummary("prompt", "  "); got != "prompt" {
+		t.Fatalf("AppendSummary with blank summary = %q, want unchanged prompt", got)
+	}
+	if got, want := AppendSummary("prompt", " summary "), "prompt\n\n## Контекст предыдущих сообщений\nsummary"; got != want {
+		t.Fatalf("AppendSummary = %q, want %q", got, want)
 	}
 }
 

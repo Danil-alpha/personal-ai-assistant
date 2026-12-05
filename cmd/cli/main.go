@@ -71,7 +71,7 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("load workspace instructions: %w", err)
 	}
-	fullSystemPrompt := agent.BuildSystemPrompt(systemPrompt, instructions, session.Summary)
+	fullSystemPrompt := agent.BuildSystemPrompt(systemPrompt, instructions)
 
 	gw := gateway.NewClient(cfg.LiteLLMURL, cfg.LiteLLMMasterKey)
 
@@ -92,6 +92,12 @@ func run(logger *slog.Logger) error {
 		SystemPrompt: fullSystemPrompt,
 		MaxSteps:     6,
 		HistoryLimit: messageLimit,
+		Summary: agent.SummaryConfig{
+			Enabled:       cfg.SummaryEnabled,
+			AfterMessages: cfg.SummaryAfterMessages,
+			KeepRecent:    cfg.SummaryKeepRecent,
+			MaxChars:      cfg.SummaryMaxChars,
+		},
 	}, st, gw, registry, memSvc, logger)
 
 	res, err := runner.RunTurn(ctx, session.ID, prompt)
@@ -100,5 +106,7 @@ func run(logger *slog.Logger) error {
 	}
 
 	fmt.Printf("\nОтвет ассистента (шагов: %d):\n%s\n", res.Steps, res.Reply)
+
+	runner.CompactHistory(ctx, session.ID)
 	return nil
 }

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"strings"
 	"time"
 
 	"personal-ai-assistant/internal/gateway"
@@ -23,6 +22,7 @@ type Config struct {
 	StepTimeout   time.Duration
 	ToolTimeout   time.Duration
 	RecallTimeout time.Duration
+	Summary       SummaryConfig
 }
 
 func (c Config) withDefaults() Config {
@@ -41,6 +41,7 @@ func (c Config) withDefaults() Config {
 	if c.RecallTimeout <= 0 {
 		c.RecallTimeout = 10 * time.Second
 	}
+	c.Summary = c.Summary.withDefaults()
 	if c.SystemPrompt == "" {
 		c.SystemPrompt = "Ты персональный ИИ-ассистент разработчика. Используй доступные инструменты, когда нужны фактические данные или действия."
 	}
@@ -91,6 +92,11 @@ func (r *Runner) RunTurn(ctx context.Context, sessionID, userInput string) (Turn
 		return TurnResult{}, errors.New("userInput is required")
 	}
 
+	sess, err := r.store.GetSession(ctx, sessionID)
+	if err != nil {
+		return TurnResult{}, fmt.Errorf("get session: %w", err)
+	}
+
 	if _, err := r.store.AppendMessage(ctx, store.Message{
 		SessionID: sessionID,
 		Role:      "user",
@@ -99,20 +105,20 @@ func (r *Runner) RunTurn(ctx context.Context, sessionID, userInput string) (Turn
 		return TurnResult{}, fmt.Errorf("append user message: %w", err)
 	}
 
-	systemPrompt := r.cfg.SystemPrompt
-	if block := r.recallMemories(ctx, sessionID, userInput); block != "" {
-		systemPrompt = strings.TrimSpace(systemPrompt) + "\n\n" + block
-	}
+	// Саммари и воспоминания собираются в системный промпт на каждый ход и не записываются в messages,
+	// иначе они останутся в истории и будут уходить модели в каждом следующем ходе.
+	systemPrompt := appendSection(AppendSummary(r.cfg.SystemPrompt, sess.Summary), r.recallMemories(ctx, sess, userInput))
 
 	toolDefs := r.tools.Definitions()
 	var totalTokens int
 	var toolCallsCount int
 
 	for step := 1; step <= r.cfg.MaxSteps; step++ {
-		history, err := r.store.ListMessages(ctx, sessionID, r.cfg.HistoryLimit)
+		history, err := r.store.ListMessagesAfter(ctx, sessionID, sess.SummaryCutoffID)
 		if err != nil {
 			return TurnResult{}, fmt.Errorf("list history (step %d): %w", step, err)
 		}
+		history = trimHistory(history, r.cfg.HistoryLimit)
 
 		reqMessages, err := buildGatewayMessages(systemPrompt, history)
 		if err != nil {
@@ -200,14 +206,8 @@ func (r *Runner) RunTurn(ctx context.Context, sessionID, userInput string) (Turn
 
 // recallMemories возвращает секцию системного промпта с воспоминаниями, релевантными запросу.
 // Ошибка поиска не прерывает ход: возвращается пустая секция.
-func (r *Runner) recallMemories(ctx context.Context, sessionID, query string) string {
+func (r *Runner) recallMemories(ctx context.Context, sess store.Session, query string) string {
 	if r.recaller == nil {
-		return ""
-	}
-
-	sess, err := r.store.GetSession(ctx, sessionID)
-	if err != nil {
-		r.logger.Warn("memory recall skipped", "session_id", sessionID, "err", err)
 		return ""
 	}
 
@@ -215,7 +215,7 @@ func (r *Runner) recallMemories(ctx context.Context, sessionID, query string) st
 	memories, err := r.recaller.Recall(recallCtx, sess.UserID, query)
 	cancel()
 	if err != nil {
-		r.logger.Warn("memory recall failed", "session_id", sessionID, "err", err)
+		r.logger.Warn("memory recall failed", "session_id", sess.ID, "err", err)
 		return ""
 	}
 	return memory.FormatContext(memories)

@@ -10,34 +10,42 @@ import (
 )
 
 type Config struct {
-	DatabaseURL      string
-	LiteLLMURL       string
-	LiteLLMMasterKey string
-	DefaultModel     string
-	FastModel        string
-	EmbeddingModel   string
-	EmbeddingDims    int
-	MemoryEnabled    bool
-	MemoryTopK       int
-	MemoryMinScore   float32
-	MemoryMaxChars   int
+	DatabaseURL          string
+	LiteLLMURL           string
+	LiteLLMMasterKey     string
+	DefaultModel         string
+	FastModel            string
+	EmbeddingModel       string
+	EmbeddingDims        int
+	MemoryEnabled        bool
+	MemoryTopK           int
+	MemoryMinScore       float32
+	MemoryMaxChars       int
+	SummaryEnabled       bool
+	SummaryAfterMessages int
+	SummaryKeepRecent    int
+	SummaryMaxChars      int
 }
 
 func Load() (*Config, error) {
 	_ = godotenv.Load()
 
 	cfg := &Config{
-		DatabaseURL:      os.Getenv("DATABASE_URL"),
-		LiteLLMURL:       getEnvOrDefault("LITELLM_URL", "http://localhost:4000"),
-		LiteLLMMasterKey: os.Getenv("LITELLM_MASTER_KEY"),
-		DefaultModel:     getEnvOrDefault("DEFAULT_MODEL", "default-chat"),
-		FastModel:        getEnvOrDefault("FAST_MODEL", "fast-helper"),
-		EmbeddingModel:   getEnvOrDefault("EMBEDDING_MODEL", "default-embedding"),
-		EmbeddingDims:    getEnvInt("EMBEDDING_DIMS", 1536),
-		MemoryEnabled:    getEnvBool("MEMORY_ENABLED", true),
-		MemoryTopK:       getEnvInt("MEMORY_TOP_K", 5),
-		MemoryMinScore:   getEnvFloat("MEMORY_MIN_SCORE", 0.5),
-		MemoryMaxChars:   getEnvInt("MEMORY_MAX_CHARS", 500),
+		DatabaseURL:          os.Getenv("DATABASE_URL"),
+		LiteLLMURL:           getEnvOrDefault("LITELLM_URL", "http://localhost:4000"),
+		LiteLLMMasterKey:     os.Getenv("LITELLM_MASTER_KEY"),
+		DefaultModel:         getEnvOrDefault("DEFAULT_MODEL", "default-chat"),
+		FastModel:            getEnvOrDefault("FAST_MODEL", "fast-helper"),
+		EmbeddingModel:       getEnvOrDefault("EMBEDDING_MODEL", "default-embedding"),
+		EmbeddingDims:        getEnvInt("EMBEDDING_DIMS", 1536),
+		MemoryEnabled:        getEnvBool("MEMORY_ENABLED", true),
+		MemoryTopK:           getEnvInt("MEMORY_TOP_K", 5),
+		MemoryMinScore:       getEnvFloat("MEMORY_MIN_SCORE", 0.5),
+		MemoryMaxChars:       getEnvInt("MEMORY_MAX_CHARS", 500),
+		SummaryEnabled:       getEnvBool("SUMMARY_ENABLED", true),
+		SummaryAfterMessages: getEnvInt("SUMMARY_AFTER_MESSAGES", 30),
+		SummaryKeepRecent:    getEnvInt("SUMMARY_KEEP_RECENT", 10),
+		SummaryMaxChars:      getEnvInt("SUMMARY_MAX_CHARS", 2000),
 	}
 
 	if cfg.LiteLLMMasterKey == "" {

@@ -1,0 +1,87 @@
+package tools
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+
+	"personal-ai-assistant/internal/gateway"
+	"personal-ai-assistant/internal/tools/filetools"
+)
+
+type Tool interface {
+	Name() string
+	Definition() gateway.ToolDefinition
+	Execute(ctx context.Context, args json.RawMessage) (string, error)
+}
+
+type Registry struct {
+	root  string
+	tools map[string]Tool
+}
+
+func NewRegistry(root string) (*Registry, error) {
+	abs, err := filepath.Abs(root)
+	if err != nil {
+		return nil, fmt.Errorf("resolve workspace root: %w", err)
+	}
+
+	resolved, err := filepath.EvalSymlinks(abs)
+	if err != nil {
+		return nil, fmt.Errorf("resolve workspace root symlinks: %w", err)
+	}
+
+	info, err := os.Stat(resolved)
+	if err != nil {
+		return nil, fmt.Errorf("stat workspace root: %w", err)
+	}
+	if !info.IsDir() {
+		return nil, fmt.Errorf("workspace root %q is not a directory", root)
+	}
+
+	registry := &Registry{
+		root:  resolved,
+		tools: make(map[string]Tool),
+	}
+	registry.Register(filetools.NewReadFile(resolved))
+	registry.Register(filetools.NewListDir(resolved))
+	registry.Register(filetools.NewSearchFiles(resolved))
+	return registry, nil
+}
+
+func (r *Registry) Root() string {
+	return r.root
+}
+
+func (r *Registry) Register(t Tool) {
+	r.tools[t.Name()] = t
+}
+
+func (r *Registry) Definitions() []gateway.ToolDefinition {
+	names := make([]string, 0, len(r.tools))
+	for name := range r.tools {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+
+	defs := make([]gateway.ToolDefinition, 0, len(names))
+	for _, name := range names {
+		defs = append(defs, r.tools[name].Definition())
+	}
+	return defs
+}
+
+func (r *Registry) Execute(ctx context.Context, name string, args json.RawMessage) (string, error) {
+	tool, ok := r.tools[name]
+	if !ok {
+		return "", fmt.Errorf("unknown tool %q", name)
+	}
+	return tool.Execute(ctx, args)
+}
+
+func (r *Registry) ExecuteCall(ctx context.Context, call gateway.ToolCall) (string, error) {
+	return r.Execute(ctx, call.Function.Name, json.RawMessage(call.Function.Arguments))
+}

@@ -3,12 +3,12 @@ package main
 import (
 	"bufio"
 	"context"
-	"encoding/json"
 	"fmt"
 	"log/slog"
 	"os"
 	"strings"
 
+	"personal-ai-assistant/internal/agent-tools"
 	"personal-ai-assistant/internal/config"
 	"personal-ai-assistant/internal/gateway"
 	"personal-ai-assistant/internal/store"
@@ -17,7 +17,7 @@ import (
 const (
 	userID       = "local"
 	channel      = "cli"
-	systemPrompt = "Ты персональный ИИ-ассистент разработчика. Отвечай кратко и по делу."
+	systemPrompt = "Ты персональный ИИ-ассистент разработчика. Отвечай кратко и по делу. Если нужны фактические данные или действия — используй доступные инструменты."
 	messageLimit = 50
 )
 
@@ -60,68 +60,26 @@ func run(logger *slog.Logger) error {
 		return fmt.Errorf("пустое сообщение")
 	}
 
-	if _, err := st.AppendMessage(ctx, store.Message{
-		SessionID: session.ID,
-		Role:      "user",
-		Content:   prompt,
-	}); err != nil {
-		return fmt.Errorf("save user message: %w", err)
-	}
-
-	history, err := st.ListMessages(ctx, session.ID, messageLimit)
+	agentsMD, err := agent.LoadAgentsMD(".")
 	if err != nil {
-		return fmt.Errorf("load conversation history: %w", err)
+		logger.Warn("failed to load AGENTS.md", "err", err)
 	}
+	fullSystemPrompt := agent.BuildSystemPrompt(systemPrompt, agentsMD, session.Summary)
 
-	messages := make([]gateway.Message, 0, len(history)+1)
-	messages = append(messages, gateway.Message{Role: "system", Content: systemPrompt})
-	for _, stored := range history {
-		msg := gateway.Message{
-			Role:       stored.Role,
-			Content:    stored.Content,
-			ToolCallID: stored.ToolCallID,
-		}
-		if len(stored.ToolCalls) > 0 {
-			if err := json.Unmarshal(stored.ToolCalls, &msg.ToolCalls); err != nil {
-				return fmt.Errorf("decode stored tool calls for message %d: %w", stored.ID, err)
-			}
-		}
-		messages = append(messages, msg)
-	}
+	gw := gateway.NewClient(cfg.LiteLLMURL, cfg.LiteLLMMasterKey)
+	registry := agent.NewRegistry(agent.CurrentTimeTool{})
+	runner := agent.NewRunner(agent.Config{
+		Model:        cfg.DefaultModel,
+		SystemPrompt: fullSystemPrompt,
+		MaxSteps:     6,
+		HistoryLimit: messageLimit,
+	}, st, gw, registry, logger)
 
-	client := gateway.NewClient(cfg.LiteLLMURL, cfg.LiteLLMMasterKey)
-	resp, err := client.Chat(ctx, gateway.ChatRequest{
-		Model:    cfg.DefaultModel,
-		Messages: messages,
-	})
+	res, err := runner.RunTurn(ctx, session.ID, prompt)
 	if err != nil {
-		return fmt.Errorf("gateway call failed: %w", err)
+		return fmt.Errorf("run agent turn: %w", err)
 	}
 
-	msg := resp.Choices[0].Message
-	var toolCalls json.RawMessage
-	if len(msg.ToolCalls) > 0 {
-		toolCalls, err = json.Marshal(msg.ToolCalls)
-		if err != nil {
-			return fmt.Errorf("encode assistant tool calls: %w", err)
-		}
-	}
-	if _, err := st.AppendMessage(ctx, store.Message{
-		SessionID:      session.ID,
-		Role:           msg.Role,
-		Content:        msg.Content,
-		ToolCalls:      toolCalls,
-		TokensEstimate: resp.Usage.CompletionTokens,
-	}); err != nil {
-		return fmt.Errorf("save assistant response: %w", err)
-	}
-
-	logger.Info("gateway call succeeded",
-		"session_id", session.ID,
-		"prompt_tokens", resp.Usage.PromptTokens,
-		"completion_tokens", resp.Usage.CompletionTokens,
-		"total_tokens", resp.Usage.TotalTokens,
-	)
-	fmt.Println("\nОтвет ассистента:\n" + msg.Content)
+	fmt.Printf("\nОтвет ассистента (шагов: %d):\n%s\n", res.Steps, res.Reply)
 	return nil
 }

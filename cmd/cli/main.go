@@ -11,6 +11,7 @@ import (
 	"personal-ai-assistant/internal/agent"
 	"personal-ai-assistant/internal/config"
 	"personal-ai-assistant/internal/gateway"
+	"personal-ai-assistant/internal/memory"
 	"personal-ai-assistant/internal/store"
 	"personal-ai-assistant/internal/tools"
 )
@@ -73,12 +74,25 @@ func run(logger *slog.Logger) error {
 	fullSystemPrompt := agent.BuildSystemPrompt(systemPrompt, instructions, session.Summary)
 
 	gw := gateway.NewClient(cfg.LiteLLMURL, cfg.LiteLLMMasterKey)
+
+	memSvc := memory.NewService(st, gw, memory.Config{
+		Enabled:  cfg.MemoryEnabled,
+		Model:    cfg.EmbeddingModel,
+		Dims:     cfg.EmbeddingDims,
+		TopK:     cfg.MemoryTopK,
+		MinScore: cfg.MemoryMinScore,
+		MaxChars: cfg.MemoryMaxChars,
+	}, logger)
+	if cfg.MemoryEnabled {
+		registry.Register(memory.NewSaveTool(memSvc, userID))
+	}
+
 	runner := agent.NewRunner(agent.Config{
 		Model:        cfg.DefaultModel,
 		SystemPrompt: fullSystemPrompt,
 		MaxSteps:     6,
 		HistoryLimit: messageLimit,
-	}, st, gw, registry, logger)
+	}, st, gw, registry, memSvc, logger)
 
 	res, err := runner.RunTurn(ctx, session.ID, prompt)
 	if err != nil {

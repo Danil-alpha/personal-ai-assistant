@@ -6,20 +6,23 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"personal-ai-assistant/internal/gateway"
+	"personal-ai-assistant/internal/memory"
 	"personal-ai-assistant/internal/store"
 	"personal-ai-assistant/internal/tools"
 )
 
 type Config struct {
-	Model        string
-	SystemPrompt string
-	MaxSteps     int
-	HistoryLimit int
-	StepTimeout  time.Duration
-	ToolTimeout  time.Duration
+	Model         string
+	SystemPrompt  string
+	MaxSteps      int
+	HistoryLimit  int
+	StepTimeout   time.Duration
+	ToolTimeout   time.Duration
+	RecallTimeout time.Duration
 }
 
 func (c Config) withDefaults() Config {
@@ -35,6 +38,9 @@ func (c Config) withDefaults() Config {
 	if c.ToolTimeout <= 0 {
 		c.ToolTimeout = 15 * time.Second
 	}
+	if c.RecallTimeout <= 0 {
+		c.RecallTimeout = 10 * time.Second
+	}
 	if c.SystemPrompt == "" {
 		c.SystemPrompt = "Ты персональный ИИ-ассистент разработчика. Используй доступные инструменты, когда нужны фактические данные или действия."
 	}
@@ -42,24 +48,32 @@ func (c Config) withDefaults() Config {
 }
 
 type Runner struct {
-	cfg     Config
-	store   *store.Store
-	gateway *gateway.Client
-	tools   *tools.Registry
-	logger  *slog.Logger
+	cfg      Config
+	store    *store.Store
+	gateway  *gateway.Client
+	tools    *tools.Registry
+	recaller Recaller
+	logger   *slog.Logger
 }
 
-func NewRunner(cfg Config, st *store.Store, gw *gateway.Client, registry *tools.Registry, logger *slog.Logger) *Runner {
+// NewRunner собирает цикл. recaller может быть nil — тогда поиск воспоминаний отключён.
+func NewRunner(cfg Config, st *store.Store, gw *gateway.Client, registry *tools.Registry, recaller Recaller, logger *slog.Logger) *Runner {
 	if logger == nil {
 		logger = slog.Default()
 	}
 	return &Runner{
-		cfg:     cfg.withDefaults(),
-		store:   st,
-		gateway: gw,
-		tools:   registry,
-		logger:  logger,
+		cfg:      cfg.withDefaults(),
+		store:    st,
+		gateway:  gw,
+		tools:    registry,
+		recaller: recaller,
+		logger:   logger,
 	}
+}
+
+// Recaller находит воспоминания пользователя, релевантные запросу.
+type Recaller interface {
+	Recall(ctx context.Context, userID, query string) ([]store.Memory, error)
 }
 
 type TurnResult struct {
@@ -85,6 +99,11 @@ func (r *Runner) RunTurn(ctx context.Context, sessionID, userInput string) (Turn
 		return TurnResult{}, fmt.Errorf("append user message: %w", err)
 	}
 
+	systemPrompt := r.cfg.SystemPrompt
+	if block := r.recallMemories(ctx, sessionID, userInput); block != "" {
+		systemPrompt = strings.TrimSpace(systemPrompt) + "\n\n" + block
+	}
+
 	toolDefs := r.tools.Definitions()
 	var totalTokens int
 	var toolCallsCount int
@@ -95,7 +114,7 @@ func (r *Runner) RunTurn(ctx context.Context, sessionID, userInput string) (Turn
 			return TurnResult{}, fmt.Errorf("list history (step %d): %w", step, err)
 		}
 
-		reqMessages, err := buildGatewayMessages(r.cfg.SystemPrompt, history)
+		reqMessages, err := buildGatewayMessages(systemPrompt, history)
 		if err != nil {
 			return TurnResult{}, fmt.Errorf("build messages (step %d): %w", step, err)
 		}
@@ -177,6 +196,29 @@ func (r *Runner) RunTurn(ctx context.Context, sessionID, userInput string) (Turn
 	}
 
 	return TurnResult{}, fmt.Errorf("agent loop exceeded max steps (%d)", r.cfg.MaxSteps)
+}
+
+// recallMemories возвращает секцию системного промпта с воспоминаниями, релевантными запросу.
+// Ошибка поиска не прерывает ход: возвращается пустая секция.
+func (r *Runner) recallMemories(ctx context.Context, sessionID, query string) string {
+	if r.recaller == nil {
+		return ""
+	}
+
+	sess, err := r.store.GetSession(ctx, sessionID)
+	if err != nil {
+		r.logger.Warn("memory recall skipped", "session_id", sessionID, "err", err)
+		return ""
+	}
+
+	recallCtx, cancel := context.WithTimeout(ctx, r.cfg.RecallTimeout)
+	memories, err := r.recaller.Recall(recallCtx, sess.UserID, query)
+	cancel()
+	if err != nil {
+		r.logger.Warn("memory recall failed", "session_id", sessionID, "err", err)
+		return ""
+	}
+	return memory.FormatContext(memories)
 }
 
 func buildGatewayMessages(systemPrompt string, history []store.Message) ([]gateway.Message, error) {

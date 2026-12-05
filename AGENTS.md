@@ -7,7 +7,8 @@
 - `cmd/cli`: точка входа CLI, работа с сессиями и запуск `agent.Runner`.
 - `internal/agent`: ядро Agent Loop и сборка контекста.
 - `internal/tools`: единый контракт и реестр инструментов, файловые инструменты и безопасная работа с workspace.
-- `internal/store`: доступ к PostgreSQL (`sessions`, `messages`).
+- `internal/store`: доступ к PostgreSQL (`sessions`, `messages`, `memories`).
+- `internal/memory`: долговременные воспоминания — эмбеддинги, поиск через pgvector, подмешивание контекста в ход и инструмент `save_memory`. Инструменты, зависящие от доменного сервиса, живут рядом с сервисом, а не в `internal/tools`; в реестр их регистрирует `cmd/cli/main.go`.
 - `internal/gateway`: клиент к LiteLLM (`/v1/chat/completions`, `/v1/embeddings`).
 - `internal/tools`: инструменты работы с файловой системой и окружением.
 

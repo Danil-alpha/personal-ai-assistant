@@ -17,3 +17,10 @@ type Message struct {
 	TokensEstimate           int
 	CreatedAt                time.Time
 }
+type Memory struct {
+	ID              int64
+	UserID, Content string
+	Tags            []string
+	Score           float32
+	CreatedAt       time.Time
+}

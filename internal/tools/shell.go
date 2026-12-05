@@ -21,9 +21,10 @@ const (
 )
 
 type ShellOptions struct {
-	WorkspaceRoot  string
-	SandboxImage   string // например "alpine:3.20"; если пусто — локальная оболочка
-	DefaultTimeout time.Duration
+	WorkspaceRoot   string
+	SandboxImage    string // например "alpine:3.20"; если пусто — локальная оболочка
+	DefaultTimeout  time.Duration
+	RequireApproval bool
 }
 
 type ShellTool struct {
@@ -175,4 +176,8 @@ func truncateOutput(s string, limit int) string {
 		return s
 	}
 	return s[:limit] + "\n... [truncated]"
+}
+
+func (t *ShellTool) RequiresApproval() bool {
+	return t.opts.RequireApproval
 }

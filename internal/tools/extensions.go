@@ -17,9 +17,10 @@ func RegisterExtensions(ctx context.Context, reg *Registry, cfg *config.Config, 
 	}
 
 	reg.Register(NewShellTool(ShellOptions{
-		WorkspaceRoot:  reg.Root(),
-		SandboxImage:   cfg.ShellSandboxImage,
-		DefaultTimeout: time.Duration(cfg.ShellTimeoutSec) * time.Second,
+		WorkspaceRoot:   reg.Root(),
+		SandboxImage:    cfg.ShellSandboxImage,
+		DefaultTimeout:  time.Duration(cfg.ShellTimeoutSec) * time.Second,
+		RequireApproval: true,
 	}))
 
 	if cfg.MCPServerCommand == "" {

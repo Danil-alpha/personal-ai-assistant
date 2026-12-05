@@ -61,7 +61,12 @@ func TestLoadInstructionsUsesWorkspaceRegistry(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "AGENTS.md"), []byte("project rules"), 0o600); err != nil {
 		t.Fatalf("write AGENTS.md: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "SKILL.md"), []byte("skill rules"), 0o600); err != nil {
+	skillDir := filepath.Join(root, "skills", "deploy")
+	if err := os.MkdirAll(skillDir, 0o755); err != nil {
+		t.Fatalf("mkdir skills/deploy: %v", err)
+	}
+	skill := "---\nname: deploy\ndescription: Deploy the service to staging.\n---\nRun deploy.sh.\n"
+	if err := os.WriteFile(filepath.Join(skillDir, "SKILL.md"), []byte(skill), 0o600); err != nil {
 		t.Fatalf("write SKILL.md: %v", err)
 	}
 
@@ -73,11 +78,24 @@ func TestLoadInstructionsUsesWorkspaceRegistry(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadInstructions: %v", err)
 	}
-	prompt := AppendSummary(BuildSystemPrompt("base", instructions), "summary")
-	for _, want := range []string{"project rules", "skill rules", "summary"} {
+	prompt := AppendSkills(AppendSummary(BuildSystemPrompt("base", instructions), "summary"), registry.SkillsPrompt())
+	for _, want := range []string{"project rules", "summary", "## Доступные скиллы", "- deploy — Deploy the service to staging.", "load_skill"} {
 		if !strings.Contains(prompt, want) {
 			t.Errorf("system prompt %q missing %q", prompt, want)
 		}
+	}
+	if strings.Contains(prompt, "Run deploy.sh") {
+		t.Errorf("skill body must not be loaded into the prompt eagerly: %q", prompt)
+	}
+}
+
+func TestAppendSkills(t *testing.T) {
+	if got := AppendSkills("prompt", "  "); got != "prompt" {
+		t.Fatalf("AppendSkills with blank list = %q, want unchanged prompt", got)
+	}
+	got := AppendSkills("prompt", "- a — Does a.")
+	if !strings.HasPrefix(got, "prompt\n\n## Доступные скиллы\n") || !strings.HasSuffix(got, "\n- a — Does a.") {
+		t.Fatalf("AppendSkills = %q", got)
 	}
 }
 

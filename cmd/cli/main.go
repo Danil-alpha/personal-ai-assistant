@@ -73,7 +73,7 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("load workspace instructions: %w", err)
 	}
-	fullSystemPrompt := agent.BuildSystemPrompt(systemPrompt, instructions)
+	fullSystemPrompt := agent.AppendSkills(agent.BuildSystemPrompt(systemPrompt, instructions), registry.SkillsPrompt())
 
 	gw := gateway.NewClient(cfg.LiteLLMURL, cfg.LiteLLMMasterKey)
 

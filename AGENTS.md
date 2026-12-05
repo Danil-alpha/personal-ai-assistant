@@ -5,7 +5,8 @@
 
 ## Ключевые компоненты
 - `cmd/cli`: точка входа CLI, работа с сессиями и запуск `agent.Runner`.
-- `internal/agent`: ядро `Agent Loop`, реестр инструментов (`Registry`) и сборка контекста.
+- `internal/agent`: ядро Agent Loop и сборка контекста.
+- `internal/tools`: единый контракт и реестр инструментов, файловые инструменты и безопасная работа с workspace.
 - `internal/store`: доступ к PostgreSQL (`sessions`, `messages`).
 - `internal/gateway`: клиент к LiteLLM (`/v1/chat/completions`, `/v1/embeddings`).
 - `internal/tools`: инструменты работы с файловой системой и окружением.

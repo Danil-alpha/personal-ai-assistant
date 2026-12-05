@@ -49,7 +49,7 @@ func TestRegistry_DefaultTools(t *testing.T) {
 		names[i] = def.Function.Name
 	}
 
-	want := []string{"list_dir", "read_file", "search_files"}
+	want := []string{"get_current_time", "list_dir", "read_file", "search_files"}
 	if !reflect.DeepEqual(names, want) {
 		t.Fatalf("default tools = %v, want %v", names, want)
 	}
@@ -69,7 +69,7 @@ func TestRegistry_DefinitionsAreSorted(t *testing.T) {
 		names[i] = def.Function.Name
 	}
 
-	want := []string{"alpha", "list_dir", "read_file", "search_files", "zeta"}
+	want := []string{"alpha", "get_current_time", "list_dir", "read_file", "search_files", "zeta"}
 	if !reflect.DeepEqual(names, want) {
 		t.Fatalf("names = %v, want %v", names, want)
 	}

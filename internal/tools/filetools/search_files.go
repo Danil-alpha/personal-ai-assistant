@@ -43,7 +43,7 @@ func (t *SearchFiles) Definition() gateway.ToolDefinition {
 		Type: "function",
 		Function: gateway.FunctionDefinition{
 			Name:        "search_files",
-			Description: "Recursively search text files in the workspace for a literal string or regular expression. Sensitive files and directories are skipped. Results include relative paths and 1-based line numbers.",
+			Description: "Recursively search text files in the workspace for a literal string or regular expression. Sensitive files and directories are always skipped. Git-ignored and generated paths are skipped by default; an explicitly selected ignored path can be searched, or include_ignored can include ignored/generated paths.",
 			Parameters: map[string]any{
 				"type": "object",
 				"properties": map[string]any{
@@ -63,6 +63,10 @@ func (t *SearchFiles) Definition() gateway.ToolDefinition {
 						"type":        "boolean",
 						"description": "Whether the search is case-sensitive for both literal and regex queries (default false).",
 					},
+					"include_ignored": map[string]any{
+						"type":        "boolean",
+						"description": "Include .gitignore and generated paths when searching the selected path (default false). Does not bypass sensitive-path or workspace restrictions.",
+					},
 				},
 				"required": []string{"query"},
 			},
@@ -71,10 +75,11 @@ func (t *SearchFiles) Definition() gateway.ToolDefinition {
 }
 
 type searchFilesArgs struct {
-	Query         string `json:"query"`
-	Path          string `json:"path"`
-	CaseSensitive bool   `json:"case_sensitive"`
-	UseRegex      bool   `json:"use_regex"`
+	Query          string `json:"query"`
+	Path           string `json:"path"`
+	CaseSensitive  bool   `json:"case_sensitive"`
+	UseRegex       bool   `json:"use_regex"`
+	IncludeIgnored bool   `json:"include_ignored"`
 }
 
 type searchMatch struct {
@@ -128,6 +133,15 @@ func (t *SearchFiles) Execute(ctx context.Context, raw json.RawMessage) (string,
 		}
 	} else if !args.CaseSensitive {
 		needle = strings.ToLower(needle)
+	}
+
+	ignoreMatcher := newGitIgnoreMatcher(t.root)
+	ignoredTarget, err := ignoreMatcher.ignored(rel, info.IsDir(), rel, args.IncludeIgnored)
+	if err != nil {
+		return "", err
+	}
+	if ignoredTarget {
+		return "No matches found.", nil
 	}
 
 	var matches []searchMatch
@@ -218,6 +232,16 @@ func (t *SearchFiles) Execute(ctx context.Context, raw json.RawMessage) (string,
 				return err
 			}
 			if sandbox.IsBlocked(relative) {
+				if entry.IsDir() {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			ignored, err := ignoreMatcher.ignored(relative, entry.IsDir(), rel, args.IncludeIgnored)
+			if err != nil {
+				return err
+			}
+			if ignored {
 				if entry.IsDir() {
 					return filepath.SkipDir
 				}

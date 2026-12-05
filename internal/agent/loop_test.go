@@ -3,11 +3,14 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"personal-ai-assistant/internal/gateway"
 	"personal-ai-assistant/internal/store"
+	"personal-ai-assistant/internal/tools"
 )
 
 type stubTool struct {
@@ -27,33 +30,54 @@ func (s stubTool) Definition() gateway.ToolDefinition {
 		},
 	}
 }
-func (s stubTool) Execute(_ context.Context, _ string) (string, error) {
+func (s stubTool) Execute(_ context.Context, _ json.RawMessage) (string, error) {
 	return s.out, s.err
 }
 
-func TestRegistryDefinitionsAndExecution(t *testing.T) {
-	reg := NewRegistry(
-		stubTool{name: "echo", out: `{"ok":true}`},
-		stubTool{name: "echo", out: "duplicate-ignored"},
-		nil,
-	)
-
-	defs := reg.Definitions()
-	if len(defs) != 1 {
-		t.Fatalf("expected 1 unique tool definition, got %d", len(defs))
+func TestExecuteToolCall(t *testing.T) {
+	reg, err := tools.NewRegistry(t.TempDir())
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
 	}
-	if defs[0].Function.Name != "echo" {
-		t.Fatalf("expected tool name echo, got %q", defs[0].Function.Name)
-	}
+	reg.Register(stubTool{name: "echo", out: `{"ok":true}`})
 
-	got := executeToolCall(context.Background(), reg, "echo", `{}`)
+	got := executeToolCall(context.Background(), reg, gateway.ToolCall{
+		Function: gateway.FunctionCall{Name: "echo", Arguments: `{}`},
+	})
 	if got != `{"ok":true}` {
 		t.Fatalf("unexpected tool output: %q", got)
 	}
 
-	unknownOut := executeToolCall(context.Background(), reg, "missing_tool", `{}`)
-	if !strings.Contains(unknownOut, "unknown tool: missing_tool") {
+	unknownOut := executeToolCall(context.Background(), reg, gateway.ToolCall{
+		Function: gateway.FunctionCall{Name: "missing_tool", Arguments: `{}`},
+	})
+	if !strings.Contains(unknownOut, "unknown tool") {
 		t.Fatalf("expected unknown tool error payload, got %q", unknownOut)
+	}
+}
+
+func TestLoadInstructionsUsesWorkspaceRegistry(t *testing.T) {
+	root := t.TempDir()
+	if err := os.WriteFile(filepath.Join(root, "AGENTS.md"), []byte("project rules"), 0o600); err != nil {
+		t.Fatalf("write AGENTS.md: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "SKILL.md"), []byte("skill rules"), 0o600); err != nil {
+		t.Fatalf("write SKILL.md: %v", err)
+	}
+
+	registry, err := tools.NewRegistry(root)
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
+	}
+	instructions, err := registry.LoadInstructions()
+	if err != nil {
+		t.Fatalf("LoadInstructions: %v", err)
+	}
+	prompt := BuildSystemPrompt("base", instructions, "summary")
+	for _, want := range []string{"project rules", "skill rules", "summary"} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("system prompt %q missing %q", prompt, want)
+		}
 	}
 }
 
@@ -101,19 +125,27 @@ func (panicTool) Definition() gateway.ToolDefinition {
 	}
 }
 
-func (panicTool) Execute(_ context.Context, _ string) (string, error) {
+func (panicTool) Execute(_ context.Context, _ json.RawMessage) (string, error) {
 	panic("unexpected failure")
 }
 
 func TestExecuteToolCallGuardrails(t *testing.T) {
-	reg := NewRegistry(panicTool{})
+	reg, err := tools.NewRegistry(t.TempDir())
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
+	}
+	reg.Register(panicTool{})
 
-	badJSON := executeToolCall(context.Background(), reg, "boom", `{invalid`)
+	badJSON := executeToolCall(context.Background(), reg, gateway.ToolCall{
+		Function: gateway.FunctionCall{Name: "boom", Arguments: `{invalid`},
+	})
 	if !strings.Contains(badJSON, "invalid JSON arguments") {
 		t.Fatalf("expected invalid JSON error, got %q", badJSON)
 	}
 
-	panicked := executeToolCall(context.Background(), reg, "boom", `{}`)
+	panicked := executeToolCall(context.Background(), reg, gateway.ToolCall{
+		Function: gateway.FunctionCall{Name: "boom", Arguments: `{}`},
+	})
 	if !strings.Contains(panicked, "tool panic: unexpected failure") {
 		t.Fatalf("expected recovered panic message, got %q", panicked)
 	}

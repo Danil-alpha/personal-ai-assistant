@@ -49,7 +49,7 @@ func TestRegistry_DefaultTools(t *testing.T) {
 		names[i] = def.Function.Name
 	}
 
-	want := []string{"list_dir", "read_file"}
+	want := []string{"list_dir", "read_file", "search_files"}
 	if !reflect.DeepEqual(names, want) {
 		t.Fatalf("default tools = %v, want %v", names, want)
 	}
@@ -69,7 +69,7 @@ func TestRegistry_DefinitionsAreSorted(t *testing.T) {
 		names[i] = def.Function.Name
 	}
 
-	want := []string{"alpha", "list_dir", "read_file", "zeta"}
+	want := []string{"alpha", "list_dir", "read_file", "search_files", "zeta"}
 	if !reflect.DeepEqual(names, want) {
 		t.Fatalf("names = %v, want %v", names, want)
 	}
@@ -119,5 +119,22 @@ func TestRegistry_ExecuteReadFile(t *testing.T) {
 	}
 	if out != "hello" {
 		t.Fatalf("out = %q, want hello", out)
+	}
+}
+
+func TestRegistry_ExecuteSearchFiles(t *testing.T) {
+	root := t.TempDir()
+	writeTestFile(t, filepath.Join(root, "a.txt"), "needle")
+
+	reg, err := NewRegistry(root)
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
+	}
+	out, err := reg.Execute(context.Background(), "search_files", json.RawMessage(`{"query":"needle"}`))
+	if err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	if out != "a.txt:1: needle" {
+		t.Fatalf("output = %q", out)
 	}
 }

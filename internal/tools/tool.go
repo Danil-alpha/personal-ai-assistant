@@ -48,6 +48,7 @@ func NewRegistry(root string) (*Registry, error) {
 	}
 	registry.Register(filetools.NewReadFile(resolved))
 	registry.Register(filetools.NewListDir(resolved))
+	registry.Register(filetools.NewSearchFiles(resolved))
 	return registry, nil
 }
 

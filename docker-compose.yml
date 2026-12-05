@@ -33,5 +33,27 @@ services:
       - ./litellm_config.yaml:/app/config.yaml:ro
     command: ["--config", "/app/config.yaml", "--port", "4000"]
 
+  searxng:
+    # Локальный метапоиск без API-ключей. Инструмент web_search ходит на SEARXNG_URL.
+    # Конфигурация — в ./searxng/settings.yml (включён формат json).
+    # GHCR-зеркало официального образа: Docker Hub может быть недоступен из сети.
+    image: ghcr.io/searxng/searxng:latest
+    container_name: assistant-searxng
+    environment:
+      SEARXNG_BASE_URL: http://localhost:8888/
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-local-dev-secret-change-me}
+    ports:
+      - "8888:8080"
+    volumes:
+      - ./searxng:/etc/searxng
+      - searxng_cache:/var/cache/searxng
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+
 volumes:
   pg_data:
+  searxng_cache:

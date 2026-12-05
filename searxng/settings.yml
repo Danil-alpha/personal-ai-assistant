@@ -1,0 +1,59 @@
+# Минимальная конфигурация SearXNG для локального метапоиска.
+# Остальные параметры берутся из настроек по умолчанию образа.
+use_default_settings: true
+
+server:
+  # server.secret_key задаётся переменной окружения SEARXNG_SECRET в docker-compose.yml.
+  limiter: false
+  public_instance: false
+
+outgoing:
+  request_timeout: 8.0
+  max_request_timeout: 12.0
+  enable_http2: false
+
+search:
+  # html — веб-интерфейс на http://localhost:8888, json — ответы для инструмента web_search.
+  formats:
+    - html
+    - json
+
+engines:
+  # Проверено в сети разработчика: DuckDuckGo с имитацией браузерного TLS-отпечатка
+  # устанавливает соединение ~10 секунд и не влезает в таймаут. С отключённой
+  # имитацией (impersonate: none) запрос идёт меньше секунды, поэтому основной
+  # движок — duckduckgo web (единственный, который читает настройку из этого файла).
+  # Остальные движки отключены: html-вариант duckduckgo жёстко задаёт имитацию Firefox,
+  # bing работает поверх HTTP/3 (QUIC/UDP, может быть заблокирован), google и qwant
+  # также не отвечали за таймаут. google cse и вовсе падает по таймауту всегда.
+  # Если сеть изменится, движки можно вернуть, удалив у них disabled: true.
+  - name: google cse
+    disabled: true
+  - name: duckduckgo
+    disabled: true
+  - name: duckduckgo web
+    disabled: false
+    impersonate: none
+  - name: bing
+    disabled: true
+  - name: qwant
+    disabled: true
+  - name: yandex
+    disabled: true
+  - name: google
+    disabled: true
+  # mwmbl и wiby проверены — тоже не отвечают из этой сети.
+  - name: mwmbl
+    disabled: true
+  - name: wiby
+    disabled: true
+  # Словари и переводчики включены в категорию general по умолчанию и запускаются
+  # на каждый поиск, добавляя задержку. Для ассистента они не нужны.
+  - name: currency
+    disabled: true
+  - name: dictzone
+    disabled: true
+  - name: lingva
+    disabled: true
+  - name: mymemory translated
+    disabled: true

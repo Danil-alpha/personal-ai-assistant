@@ -15,6 +15,7 @@ import (
 	"personal-ai-assistant/internal/memory"
 	"personal-ai-assistant/internal/store"
 	"personal-ai-assistant/internal/tools"
+	"personal-ai-assistant/internal/tools/web"
 )
 
 const (
@@ -68,6 +69,11 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("init tools registry: %w", err)
 	}
+
+	// Веб-инструменты зависят от внешнего сервиса (SearXNG), поэтому регистрируются здесь.
+	webCfg := web.Config{SearchURL: cfg.SearchURL}
+	registry.Register(web.NewSearch(webCfg))
+	registry.Register(web.NewFetch(webCfg))
 
 	instructions, err := registry.LoadInstructions()
 	if err != nil {

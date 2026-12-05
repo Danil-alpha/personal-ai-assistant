@@ -18,6 +18,12 @@ type Tool interface {
 	Execute(ctx context.Context, args json.RawMessage) (string, error)
 }
 
+// ApprovalRequired реализуют инструменты, которые меняют состояние (файлы, внешние системы).
+// Agent Loop запрашивает подтверждение пользователя перед их выполнением.
+type ApprovalRequired interface {
+	RequiresApproval() bool
+}
+
 type Registry struct {
 	root  string
 	tools map[string]Tool
@@ -47,8 +53,12 @@ func NewRegistry(root string) (*Registry, error) {
 		tools: make(map[string]Tool),
 	}
 	registry.Register(filetools.NewReadFile(resolved))
+	registry.Register(filetools.NewWriteFile(resolved))
+	registry.Register(filetools.NewEditFile(resolved))
 	registry.Register(filetools.NewListDir(resolved))
+	registry.Register(filetools.NewTree(resolved))
 	registry.Register(filetools.NewSearchFiles(resolved))
+	registry.Register(NewInstructionsTool(registry))
 	registry.Register(CurrentTimeTool{})
 	return registry, nil
 }
@@ -85,4 +95,14 @@ func (r *Registry) Execute(ctx context.Context, name string, args json.RawMessag
 
 func (r *Registry) ExecuteCall(ctx context.Context, call gateway.ToolCall) (string, error) {
 	return r.Execute(ctx, call.Function.Name, json.RawMessage(call.Function.Arguments))
+}
+
+// RequiresApproval сообщает, нужно ли подтверждение пользователя перед выполнением инструмента.
+func (r *Registry) RequiresApproval(name string) bool {
+	tool, ok := r.tools[name]
+	if !ok {
+		return false
+	}
+	required, ok := tool.(ApprovalRequired)
+	return ok && required.RequiresApproval()
 }

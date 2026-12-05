@@ -12,6 +12,7 @@ import (
 	"personal-ai-assistant/internal/agent"
 	"personal-ai-assistant/internal/config"
 	"personal-ai-assistant/internal/gateway"
+	"personal-ai-assistant/internal/memory"
 	"personal-ai-assistant/internal/store"
 	"personal-ai-assistant/internal/tools"
 	"personal-ai-assistant/internal/worker"
@@ -52,15 +53,16 @@ func run(logger *slog.Logger) error {
 	}
 
 	gw := gateway.NewClient(cfg.LiteLLMURL, cfg.LiteLLMMasterKey)
+	recaller := memory.NewService(st, gw, memory.Config{
+		// Если в cmd/cli/main.go или internal/memory уже заданы поля memory.Config, сверь их названия там
+	}, logger)
 
-	// Сверь параметры agent.NewRunner с актуальным cmd/cli/main.go:
-	// сюда передаётся тот же реестр/список инструментов (fileReg или инструменты из internal/tools) и SystemPrompt.
 	runner := agent.NewRunner(agent.Config{
 		Model:        cfg.DefaultModel,
 		SystemPrompt: systemPrompt,
 		MaxSteps:     6,
 		HistoryLimit: messageLimit,
-	}, st, gw, fileReg, logger)
+	}, st, gw, fileReg, recaller, logger)
 
 	handler := worker.NewAgentHandler(st, runner, defaultUserID, logger)
 	pool := worker.NewPool(worker.Config{

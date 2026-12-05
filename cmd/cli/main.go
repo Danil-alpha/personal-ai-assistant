@@ -11,6 +11,7 @@ import (
 	"personal-ai-assistant/internal/agent"
 	"personal-ai-assistant/internal/config"
 	"personal-ai-assistant/internal/gateway"
+	"personal-ai-assistant/internal/memory"
 	"personal-ai-assistant/internal/store"
 	"personal-ai-assistant/internal/tools"
 )
@@ -70,15 +71,34 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("load workspace instructions: %w", err)
 	}
-	fullSystemPrompt := agent.BuildSystemPrompt(systemPrompt, instructions, session.Summary)
+	fullSystemPrompt := agent.BuildSystemPrompt(systemPrompt, instructions)
 
 	gw := gateway.NewClient(cfg.LiteLLMURL, cfg.LiteLLMMasterKey)
+
+	memSvc := memory.NewService(st, gw, memory.Config{
+		Enabled:  cfg.MemoryEnabled,
+		Model:    cfg.EmbeddingModel,
+		Dims:     cfg.EmbeddingDims,
+		TopK:     cfg.MemoryTopK,
+		MinScore: cfg.MemoryMinScore,
+		MaxChars: cfg.MemoryMaxChars,
+	}, logger)
+	if cfg.MemoryEnabled {
+		registry.Register(memory.NewSaveTool(memSvc, userID))
+	}
+
 	runner := agent.NewRunner(agent.Config{
 		Model:        cfg.DefaultModel,
 		SystemPrompt: fullSystemPrompt,
 		MaxSteps:     6,
 		HistoryLimit: messageLimit,
-	}, st, gw, registry, logger)
+		Summary: agent.SummaryConfig{
+			Enabled:       cfg.SummaryEnabled,
+			AfterMessages: cfg.SummaryAfterMessages,
+			KeepRecent:    cfg.SummaryKeepRecent,
+			MaxChars:      cfg.SummaryMaxChars,
+		},
+	}, st, gw, registry, memSvc, logger)
 
 	res, err := runner.RunTurn(ctx, session.ID, prompt)
 	if err != nil {
@@ -86,5 +106,7 @@ func run(logger *slog.Logger) error {
 	}
 
 	fmt.Printf("\nОтвет ассистента (шагов: %d):\n%s\n", res.Steps, res.Reply)
+
+	runner.CompactHistory(ctx, session.ID)
 	return nil
 }

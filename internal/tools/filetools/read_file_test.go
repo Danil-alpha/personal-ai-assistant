@@ -3,6 +3,7 @@ package filetools
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -29,6 +30,72 @@ func TestReadFile_Success(t *testing.T) {
 	}
 	if got != "package main" {
 		t.Fatalf("content = %q, want %q", got, "package main")
+	}
+}
+
+func TestReadFile_LineRange(t *testing.T) {
+	root := t.TempDir()
+	writeTestFile(t, filepath.Join(root, "lines.txt"), "one\ntwo\nthree\nfour\n")
+
+	tool := NewReadFile(root)
+	got, err := tool.Execute(context.Background(), json.RawMessage(`{"path":"lines.txt","start_line":2,"end_line":3}`))
+	if err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	if want := "2: two\n3: three"; got != want {
+		t.Fatalf("content = %q, want %q", got, want)
+	}
+}
+
+func TestReadFile_LineRangeFromLargeFile(t *testing.T) {
+	root := t.TempDir()
+	content := strings.Repeat("ignored line\n", sandbox.MaxFileSize/len("ignored line\n")) + "target line\n"
+	writeTestFile(t, filepath.Join(root, "large.txt"), content)
+
+	tool := NewReadFile(root)
+	startLine := strings.Count(content[:strings.Index(content, "target line")], "\n") + 1
+	args, err := json.Marshal(map[string]any{"path": "large.txt", "start_line": startLine, "end_line": startLine})
+	if err != nil {
+		t.Fatalf("marshal args: %v", err)
+	}
+	got, err := tool.Execute(context.Background(), args)
+	if err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	if want := fmt.Sprintf("%d: target line", startLine); got != want {
+		t.Fatalf("content = %q, want %q", got, want)
+	}
+}
+
+func TestReadFile_LineRangeRequiresBothBounds(t *testing.T) {
+	root := t.TempDir()
+	writeTestFile(t, filepath.Join(root, "lines.txt"), "one\ntwo")
+	tool := NewReadFile(root)
+
+	for _, args := range []string{
+		`{"path":"lines.txt","start_line":1}`,
+		`{"path":"lines.txt","end_line":1}`,
+	} {
+		if _, err := tool.Execute(context.Background(), json.RawMessage(args)); err == nil {
+			t.Errorf("Execute(%s): expected error, got nil", args)
+		}
+	}
+}
+
+func TestReadFile_InvalidLineRanges(t *testing.T) {
+	root := t.TempDir()
+	writeTestFile(t, filepath.Join(root, "lines.txt"), "one\ntwo\nthree")
+	tool := NewReadFile(root)
+
+	for _, args := range []string{
+		`{"path":"lines.txt","start_line":0,"end_line":1}`,
+		`{"path":"lines.txt","start_line":3,"end_line":2}`,
+		`{"path":"lines.txt","start_line":1,"end_line":201}`,
+		`{"path":"lines.txt","start_line":4,"end_line":5}`,
+	} {
+		if _, err := tool.Execute(context.Background(), json.RawMessage(args)); err == nil {
+			t.Errorf("Execute(%s): expected error, got nil", args)
+		}
 	}
 }
 

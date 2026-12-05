@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"strings"
 
-	"personal-ai-assistant/internal/agent-tools"
+	"personal-ai-assistant/internal/agent"
 	"personal-ai-assistant/internal/store"
 )
 

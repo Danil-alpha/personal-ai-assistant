@@ -9,18 +9,18 @@ import (
 	"syscall"
 	"time"
 
-	"personal-ai-assistant/internal/agent-tools"
+	"personal-ai-assistant/internal/agent"
 	"personal-ai-assistant/internal/config"
 	"personal-ai-assistant/internal/gateway"
 	"personal-ai-assistant/internal/store"
 	"personal-ai-assistant/internal/tools"
-	"personal-ai-assistant/internal/tools/filetools"
 	"personal-ai-assistant/internal/worker"
 )
 
 const (
 	defaultUserID = "local"
 	messageLimit  = 50
+	systemPrompt  = "Ты персональный ИИ-ассистент разработчика, выполняющий фоновые задачи из очереди. Отвечай кратко и по делу."
 )
 
 func main() {
@@ -48,30 +48,19 @@ func run(logger *slog.Logger) error {
 
 	fileReg, err := tools.NewRegistry(".")
 	if err != nil {
-		return fmt.Errorf("init file tools registry: %w", err)
+		return fmt.Errorf("init tools registry: %w", err)
 	}
-
-	agentsMD, err := agent.LoadAgentsMD(".")
-	if err != nil {
-		logger.Warn("failed to load AGENTS.md", "err", err)
-	}
-
-	basePrompt := "Ты персональный ИИ-ассистент разработчика, выполняющий фоновые задачи из очереди. Отвечай кратко и по делу."
-	fullSystemPrompt := agent.BuildSystemPrompt(basePrompt, agentsMD, "")
 
 	gw := gateway.NewClient(cfg.LiteLLMURL, cfg.LiteLLMMasterKey)
-	registry := agent.NewRegistry(
-		agent.CurrentTimeTool{},
-		agent.FromExternalTool(filetools.NewReadFile(fileReg.Root())),
-		agent.FromExternalTool(filetools.NewListDir(fileReg.Root())),
-		agent.FromExternalTool(filetools.NewSearchFiles(fileReg.Root())),
-	)
+
+	// Сверь параметры agent.NewRunner с актуальным cmd/cli/main.go:
+	// сюда передаётся тот же реестр/список инструментов (fileReg или инструменты из internal/tools) и SystemPrompt.
 	runner := agent.NewRunner(agent.Config{
 		Model:        cfg.DefaultModel,
-		SystemPrompt: fullSystemPrompt,
+		SystemPrompt: systemPrompt,
 		MaxSteps:     6,
 		HistoryLimit: messageLimit,
-	}, st, gw, registry, logger)
+	}, st, gw, fileReg, logger)
 
 	handler := worker.NewAgentHandler(st, runner, defaultUserID, logger)
 	pool := worker.NewPool(worker.Config{

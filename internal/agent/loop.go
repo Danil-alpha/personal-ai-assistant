@@ -10,6 +10,7 @@ import (
 
 	"personal-ai-assistant/internal/gateway"
 	"personal-ai-assistant/internal/store"
+	"personal-ai-assistant/internal/tools"
 )
 
 type Config struct {
@@ -44,11 +45,11 @@ type Runner struct {
 	cfg     Config
 	store   *store.Store
 	gateway *gateway.Client
-	tools   *Registry
+	tools   *tools.Registry
 	logger  *slog.Logger
 }
 
-func NewRunner(cfg Config, st *store.Store, gw *gateway.Client, tools *Registry, logger *slog.Logger) *Runner {
+func NewRunner(cfg Config, st *store.Store, gw *gateway.Client, registry *tools.Registry, logger *slog.Logger) *Runner {
 	if logger == nil {
 		logger = slog.Default()
 	}
@@ -56,7 +57,7 @@ func NewRunner(cfg Config, st *store.Store, gw *gateway.Client, tools *Registry,
 		cfg:     cfg.withDefaults(),
 		store:   st,
 		gateway: gw,
-		tools:   tools,
+		tools:   registry,
 		logger:  logger,
 	}
 }
@@ -153,16 +154,15 @@ func (r *Runner) RunTurn(ctx context.Context, sessionID, userInput string) (Turn
 
 		for _, call := range assistantMsg.ToolCalls {
 			toolCallsCount++
-			toolName := call.Function.Name
 			r.logger.Info("executing tool",
 				"session_id", sessionID,
 				"step", step,
-				"tool", toolName,
+				"tool", call.Function.Name,
 				"tool_call_id", call.ID,
 			)
 
 			toolCtx, cancelTool := context.WithTimeout(ctx, r.cfg.ToolTimeout)
-			output := executeToolCall(toolCtx, r.tools, toolName, call.Function.Arguments)
+			output := executeToolCall(toolCtx, r.tools, call)
 			cancelTool()
 
 			if _, err := r.store.AppendMessage(ctx, store.Message{

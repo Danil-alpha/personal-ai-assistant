@@ -8,12 +8,11 @@ import (
 	"os"
 	"strings"
 
-	"personal-ai-assistant/internal/agent-tools"
+	"personal-ai-assistant/internal/agent"
 	"personal-ai-assistant/internal/config"
 	"personal-ai-assistant/internal/gateway"
 	"personal-ai-assistant/internal/store"
 	"personal-ai-assistant/internal/tools"
-	"personal-ai-assistant/internal/tools/filetools"
 )
 
 const (
@@ -62,24 +61,18 @@ func run(logger *slog.Logger) error {
 		return fmt.Errorf("пустое сообщение")
 	}
 
-	fileReg, err := tools.NewRegistry(".")
+	registry, err := tools.NewRegistry(".")
 	if err != nil {
-		return fmt.Errorf("init file tools registry: %w", err)
+		return fmt.Errorf("init tools registry: %w", err)
 	}
 
-	agentsMD, err := agent.LoadAgentsMD(".")
+	instructions, err := registry.LoadInstructions()
 	if err != nil {
-		logger.Warn("failed to load AGENTS.md", "err", err)
+		return fmt.Errorf("load workspace instructions: %w", err)
 	}
-	fullSystemPrompt := agent.BuildSystemPrompt(systemPrompt, agentsMD, session.Summary)
+	fullSystemPrompt := agent.BuildSystemPrompt(systemPrompt, instructions, session.Summary)
 
 	gw := gateway.NewClient(cfg.LiteLLMURL, cfg.LiteLLMMasterKey)
-	registry := agent.NewRegistry(
-		agent.CurrentTimeTool{},
-		agent.FromExternalTool(filetools.NewReadFile(fileReg.Root())),
-		agent.FromExternalTool(filetools.NewListDir(fileReg.Root())),
-		agent.FromExternalTool(filetools.NewSearchFiles(fileReg.Root())),
-	)
 	runner := agent.NewRunner(agent.Config{
 		Model:        cfg.DefaultModel,
 		SystemPrompt: fullSystemPrompt,

@@ -1,23 +1,52 @@
-# personal-ai-assistant
+# Personal-ai-assistant
 
-Персональный AI-ассистент разработчика: Agent Loop на Go, PostgreSQL с `pgvector` для долговременной памяти и шлюз LiteLLM (модели DeepSeek) как единая точка доступа к LLM.
+Персональный AI-ассистент разработчика: самодельный Agent Loop на Go с нативным tool calling (без агентных библиотек), PostgreSQL с `pgvector` для долговременной памяти и шлюз LiteLLM (модели DeepSeek, эмбеддинги Gemini) как единая точка доступа к LLM.
 
-Интерфейсы: CLI (`cmd/cli`), Telegram-бот (`cmd/telegram`), фоновый воркер (`cmd/worker`).
+Интерфейсы: CLI (`cmd/cli`), Telegram-бот (`cmd/telegram`), фоновый воркер (`cmd/worker`). Все интерфейсы разделяют одну базу данных - сессии, история и память общие: начатое в Telegram можно продолжить в CLI.
 
 ## Возможности
 
-- **Агентный цикл** с вызовом инструментов и ограничением числа шагов (`internal/agent`).
-- **Файловые инструменты** в пределах workspace: чтение, запись, правка, поиск, листинг (`internal/tools`).
-- **Shell-инструмент** с подтверждением и опциональной изоляцией в docker-песочнице (`Dockerfile.sandbox`).
+- **Агентный цикл** с нативным tool calling и ограничением числа шагов (`internal/agent`).
+- **Файловые инструменты** в пределах workspace: чтение, запись, правка по уникальному фрагменту, поиск, листинг (`internal/tools/filetools`).
+- **Иерархическое чтение структуры каталогов**: инструмент `tree` с настраиваемой глубиной (до 6 уровней).
+- **Стандарт AGENTS.md**: инструкции собираются иерархически от корня репозитория к каталогу файла, агент может догрузить их инструментом `load_instructions`.
+- **Стандарт SKILL.md** (спецификация Agent Skills): каталог `skills/<имя>/SKILL.md` с YAML-шапкой (name, description, compatibility), валидацией и прогрессивной загрузкой через `load_skill` (`internal/tools/skills`).
+- **Shell-инструмент `run_command`** с подтверждением перед выполнением: опциональная изоляция в docker-песочнице, кроссплатформенность (PowerShell 7+ на Windows с fallback на 5.1, `sh` на Linux/macOS), таймаут до 300 с.
+- **Веб-поиск без API-ключей**: инструменты `web_search` и `fetch_url` через локальный SearXNG (`internal/tools/web`); SSRF-защита — приватные и локальные адреса блокируются на уровне DNS и соединения.
+- **Подключение MCP-серверов** по stdio: инструменты внешнего сервера попадают в общий реестр (`internal/mcp`).
 - **Долговременная память**: факты сохраняются с эмбеддингами и подмешиваются в контекст через pgvector (`internal/memory`).
-- **Сжатие истории**: старая часть сессии пересказывается в `sessions.summary`, граница покрытия — `summary_cutoff_message_id`.
+- **Сжатие истории (compaction)**: старая часть сессии пересказывается в `sessions.summary`, граница покрытия — `summary_cutoff_message_id`.
 - **Telegram-бот**: long polling, белый список по числовым user id, подтверждение опасных действий инлайн-кнопками, сессии на чат.
+
+## Наблюдаемость
+
+- Структурированные JSON-логи (slog) во всех компонентах.
+- Трассировка вызовов моделей: LiteLLM экспортирует span'ы по OTLP в Jaeger — UI на http://localhost:16686, сервис `assistant-litellm`.
+- Дашборд расхода и учёт токенов: LiteLLM UI на http://localhost:4000/ui (вход — `LITELLM_MASTER_KEY`).
+- Бюджет шлюза: `max_budget` в `litellm_config.yaml` (по умолчанию 100 $ на 30 дней).
+
+## Структура
+
+```
+cmd/cli            — CLI-интерфейс (REPL)
+cmd/telegram       — Telegram-бот
+cmd/worker         — фоновый воркер очереди tasks
+internal/agent     — ядро: цикл, контекст, подтверждения, сжатие истории
+internal/tools     — реестр инструментов: файловые, shell, skills, web, instructions
+internal/memory    — долговременная память (pgvector)
+internal/store     — доступ к PostgreSQL (sessions, messages, memories, tasks)
+internal/gateway   — клиент LiteLLM: единая точка всех вызовов моделей
+internal/telegram  — клиент Bot API и логика бота
+internal/mcp       — stdio-клиент MCP-серверов
+skills/            — каталог скиллов (SKILL.md + материалы)
+searxng/           — конфигурация локального метапоиска
+```
 
 ## Требования
 
-- Docker и Docker Compose (для БД, шлюза и бота).
+- Docker и Docker Compose (БД, шлюз, метапоиск, трассировка, бот).
 - Go 1.26+ — только для локального запуска без контейнеров.
-- Ключи: `DEEPSEEK_API_KEY`, `GEMINI_API_KEY` (эмбеддинги), `LITELLM_MASTER_KEY`, `TELEGRAM_BOT_TOKEN`.
+- Ключи: `DEEPSEEK_API_KEY`, `GEMINI_API_KEY` (эмбеддинги), `LITELLM_MASTER_KEY`, `TELEGRAM_BOT_TOKEN` (для бота).
 
 ## Переменные окружения
 
@@ -42,6 +71,7 @@
 | `SUMMARY_MAX_CHARS` | нет | Лимит длины саммари (по умолчанию `2000`) |
 | `SHELL_TIMEOUT_SEC` | нет | Таймаут shell-команды (по умолчанию `15`) |
 | `SHELL_SANDBOX_IMAGE` | нет | Образ песочницы; пусто — локальная оболочка |
+| `SEARXNG_URL` | нет | Адрес SearXNG, по умолчанию `http://localhost:8888` |
 | `TELEGRAM_BOT_TOKEN` | для бота | Токен от @BotFather |
 | `TELEGRAM_ALLOWED_USERS` | нет | Числовые user/chat id через запятую; пусто — доступ всем |
 | `MCP_SERVER_COMMAND` | нет | Команда запуска MCP-сервера |
@@ -56,17 +86,28 @@ docker compose up -d --build
 docker compose logs -f telegram-bot
 ```
 
-Поднимаются три сервиса:
+Поднимаются пять сервисов:
 
 - `postgres` — `pgvector/pgvector:pg16`, порт хоста `5433`, схема из `init.sql` применяется при первом старте;
 - `litellm` — шлюз на порту `4000`, конфигурация в `litellm_config.yaml`;
+- `searxng` — локальный метапоиск без API-ключей, порт `8888`, конфигурация в `searxng/settings.yml`;
+- `jaeger` — приём OTLP-трейсов от шлюза, UI на `http://localhost:16686`;
 - `telegram-bot` — собранный из корневого `Dockerfile`, long polling, входящие порты не публикуются.
 
 Особенности контейнерного запуска:
 
 - Внутри сети `DATABASE_URL` и `LITELLM_URL` переопределяются на имена сервисов (`postgres:5432`, `litellm:4000`) — значения из `.env` с `localhost` внутри контейнера не работают.
-- В контейнер монтируется корень проекта как `/workspace`; файловые инструменты не выходят за его пределы.
-- Тома не переиспользуются: `docker compose up --build` пересобирает бинарь из `vendor/`.
+- В контейнер бота монтируется корень проекта как `/workspace`; файловые инструменты не выходят за его пределы.
+- `docker compose up --build` пересобирает бинарь из `vendor/` — сеть при сборке не нужна.
+
+## Запуск CLI
+
+```bash
+docker compose up -d postgres litellm searxng
+go run -mod=vendor ./cmd/cli
+```
+
+CLI — многоходовой REPL: вводите сообщение, получаете ответ, диалог продолжается в общей сессии (история хранится в БД). Опасные действия — запись файлов и shell-команды — требуют подтверждения в терминале: `y` — разрешить один раз, `a` — разрешить и больше не спрашивать до конца запуска, `Enter`/`n` — отказ. Выход — `/exit`.
 
 ## Запуск без Docker (бот)
 
@@ -74,6 +115,17 @@ docker compose logs -f telegram-bot
 docker compose up -d postgres litellm
 go run -mod=vendor ./cmd/telegram
 ```
+
+## Песочница shell-команд
+
+При заданном `SHELL_SANDBOX_IMAGE` инструмент `run_command` выполняет команды в изолированном контейнере: без сети (`--network none`), с лимитами 1 ГБ RAM / 2 CPU / 128 процессов, workspace смонтирован в `/workspace`, кэш Go-модулей пробрасывается с хоста. Образ собирается командой:
+
+```bash
+docker build -f Dockerfile.sandbox -t assistant-sandbox:latest .
+# затем в .env: SHELL_SANDBOX_IMAGE=assistant-sandbox:latest
+```
+
+Без переменной команды выполняются в локальной оболочке хоста (PowerShell на Windows, `sh` на Linux/macOS) в пределах каталога проекта.
 
 ## Telegram-бот: поведение
 

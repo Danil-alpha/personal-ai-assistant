@@ -4,22 +4,25 @@
 Персональный AI-ассистент разработчика на Go с PostgreSQL (`pgvector`) и шлюзом LiteLLM (модели через DeepSeek).
 
 ## Ключевые компоненты
-- `cmd/cli`: точка входа CLI, работа с сессиями и запуск `agent.Runner`.
+- `cmd/cli`: точка входа CLI (многоходовой REPL, подтверждения y/a/n в терминале), работа с сессиями и запуск `agent.Runner`.
+- `cmd/telegram` + `internal/telegram`: Telegram-интерфейс на long polling. Клиент Bot API (`client.go`), агентная логика бота (`bot.go`), подтверждения инлайн-кнопками (`approver.go`). `cmd/telegram/main.go` собирает store, реестр инструментов, память, `agent.Runner` и `telegram.Bot`.
+- `cmd/worker`: фоновый воркер для очереди `tasks` (пул исполнителей, таймауты, восстановление застрявших задач после рестарта).
 - `internal/agent`: ядро Agent Loop, сборка контекста и сжатие истории сессии в `sessions.summary` (граница покрытия — `summary_cutoff_message_id`).
 - `internal/tools`: единый контракт и реестр инструментов, файловые инструменты и безопасная работа с workspace.
-- `internal/store`: доступ к PostgreSQL (`sessions`, `messages`, `memories`).
-- `internal/memory`: долговременные воспоминания — эмбеддинги, поиск через pgvector, подмешивание контекста в ход и инструмент `save_memory`. Инструменты, зависящие от доменного сервиса, живут рядом с сервисом, а не в `internal/tools`; в реестр их регистрирует `cmd/cli/main.go`.
-- `internal/gateway`: клиент к LiteLLM (`/v1/chat/completions`, `/v1/embeddings`).
-- `internal/tools`: инструменты работы с файловой системой и окружением.
-- `cmd/telegram` + `internal/telegram`: Telegram-интерфейс на long polling. Клиент Bot API (`client.go`), агентная логика бота (`bot.go`), подтверждения инлайн-кнопками (`approver.go`). `cmd/telegram/main.go` собирает store, реестр инструментов, память, `agent.Runner` и `telegram.Bot`.
-- `cmd/worker`: фоновый воркер для очереди `tasks`.
-- `internal/tools/sandbox` + `internal/tools/shell.go`: резолвинг путей внутри workspace, блок-лист секретов, shell-инструмент с опциональным запуском в docker-песочнице (`SHELL_SANDBOX_IMAGE`).
+- `internal/tools/skills` + `skills/`: стандарт SKILL.md (Agent Skills) — каталог `skills/<имя>/SKILL.md` с YAML-шапкой (name, description), валидацией и прогрессивной загрузкой через инструмент `load_skill`.
+- `internal/tools/web`: `web_search` и `fetch_url` через локальный SearXNG (`SEARXNG_URL`), SSRF-защита: приватные и локальные адреса блокируются на уровне DNS и соединения.
+- `internal/tools/sandbox` + `internal/tools/shell.go`: резолвинг путей внутри workspace, блок-лист секретов, shell-инструмент `run_command` с опциональным запуском в docker-песочнице (`SHELL_SANDBOX_IMAGE`).
+- `internal/store`: доступ к PostgreSQL (`sessions`, `messages`, `memories`, `tasks`).
+- `internal/memory`: долговременные воспоминания — эмбеддинги, поиск через pgvector, подмешивание контекста в ход и инструмент `save_memory`. Инструменты, зависящие от доменного сервиса, живут рядом с сервисом, а не в `internal/tools`; в реестр их регистрирует точка входа (`cmd/cli/main.go`, `cmd/telegram/main.go`).
+- `internal/gateway`: клиент к LiteLLM (`/v1/chat/completions`, `/v1/embeddings`) — единая точка всех вызовов моделей.
+- `internal/mcp`: stdio-клиент MCP-серверов (переменные `MCP_SERVER_*`); инструменты внешнего сервера попадают в общий реестр.
 
 ## Запуск и окружение
-- `docker-compose.yml` поднимает `postgres` (`pgvector/pgvector:pg16`, хост-порт `5433`), `litellm` (порт `4000`) и `telegram-bot` (собирается из корневого `Dockerfile`).
+- `docker-compose.yml` поднимает `postgres` (`pgvector/pgvector:pg16`, хост-порт `5433`), `litellm` (порт `4000`), `searxng` (локальный метапоиск без API-ключей, порт `8888`), `jaeger` (приём OTLP-трейсов, UI `http://localhost:16686`) и `telegram-bot` (собирается из корневого `Dockerfile`).
 - Внутри docker-сети `DATABASE_URL` и `LITELLM_URL` переопределяются на имена сервисов (`postgres:5432`, `litellm:4000`); значения `localhost` из `.env` внутри контейнера не работают.
-- Корневой `Dockerfile` собирает `assistant-telegram` и `assistant-cli` из `vendor/`; `Dockerfile.sandbox` — отдельный образ для shell-изоляции.
+- Корневой `Dockerfile` собирает `assistant-telegram` и `assistant-cli` из `vendor/`; `Dockerfile.sandbox` — отдельный образ для shell-изоляции (`docker build -f Dockerfile.sandbox -t assistant-sandbox:latest .`).
 - `.dockerignore` исключает `.env*`, кеши и артефакты сборки; `.env.example` — единственный env-файл, попадающий в контекст.
+- Наблюдаемость: структурированные JSON-логи (slog); трейсы вызовов моделей LiteLLM → Jaeger (сервис `assistant-litellm`); расход токенов — LiteLLM UI `http://localhost:4000/ui`; бюджет шлюза — `litellm_settings.max_budget` в `litellm_config.yaml`.
 - Валидация: `go build -mod=vendor ./...`, `go vet -mod=vendor ./...`, `go test -mod=vendor ./internal/... ./cmd/...`, `gofmt -l cmd internal`.
 
 ## Поведение Telegram-бота
@@ -40,4 +43,4 @@
 - Если `edit_file` вернул ошибку (`old_text not found`, `occurs N times`) — сначала перечитай нужный фрагмент через `read_file`, потом повторяй правку. Не угадывай текст по памяти.
 - После `write_file`/`edit_file` перечитай изменённый участок и убедись, что результат соответствует задуманному.
 - Если `run_command` вернул `STATUS: timed out` или `STATUS: exit error`, считай это неудачей: не строй дальнейшие выводы на пустом выводе.
-- Формальная компиляция и тесты в этой среде недоступны (нет Go). Не утверждай, что код собирается или тесты проходят, если не видел вывода инструментов.
+- Не утверждай, что код собирается или тесты проходят, если не видел вывода инструментов.

@@ -5,11 +5,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"personal-ai-assistant/internal/gateway"
 	"personal-ai-assistant/internal/tools/sandbox"
@@ -22,7 +24,7 @@ const (
 
 type ShellOptions struct {
 	WorkspaceRoot   string
-	SandboxImage    string // например "alpine:3.20"; если пусто — локальная оболочка
+	SandboxImage    string // например "assistant-sandbox:latest"; если пусто — локальная оболочка
 	DefaultTimeout  time.Duration
 	RequireApproval bool
 }
@@ -143,14 +145,18 @@ func (t *ShellTool) buildCmd(ctx context.Context, absWorkdir, command string) *e
 		dockerArgs := []string{
 			"run", "--rm",
 			"--network", "none",
-			"--memory", "256m",
-			"--cpus", "1",
-			"--pids-limit", "64",
+			"--memory", "1g",
+			"--cpus", "2",
+			"--pids-limit", "128",
 			"-v", mount,
 			"-w", "/workspace",
-			t.opts.SandboxImage,
-			"sh", "-c", command,
 		}
+		// Кэш Go-модулей с хоста, чтобы `go build` внутри песочницы не скачивал всё заново.
+		if goPath := os.Getenv("GOPATH"); goPath != "" {
+			modCache := filepath.ToSlash(filepath.Join(goPath, "pkg", "mod"))
+			dockerArgs = append(dockerArgs, "-v", modCache+":/go/pkg/mod")
+		}
+		dockerArgs = append(dockerArgs, t.opts.SandboxImage, "sh", "-c", command)
 		return exec.CommandContext(ctx, "docker", dockerArgs...)
 	}
 
@@ -175,7 +181,12 @@ func truncateOutput(s string, limit int) string {
 	if len(s) <= limit {
 		return s
 	}
-	return s[:limit] + "\n... [truncated]"
+	// Режем по границе руны, иначе многобайтовый UTF-8 (кириллица) ломается посередине.
+	cut := limit
+	for cut > 0 && !utf8.RuneStart(s[cut]) {
+		cut--
+	}
+	return s[:cut] + "\n... [truncated]"
 }
 
 func (t *ShellTool) RequiresApproval() bool {

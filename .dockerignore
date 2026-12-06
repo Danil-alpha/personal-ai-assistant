@@ -1,4 +1,16 @@
 .git
+.gitignore
+.github
 .gocache
 .gopath
 .env
+.env.*
+!.env.example
+bin
+dist
+data
+logs
+*.log
+README.md
+AGENTS.md
+Dockerfile.sandbox

@@ -6,3 +6,4 @@ ENV GOCACHE=/tmp/gocache \
     GOMODCACHE=/go/pkg/mod
 
 WORKDIR /workspace
+WORKDIR /workspace

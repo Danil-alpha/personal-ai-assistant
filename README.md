@@ -16,6 +16,7 @@
 - **Интеграция с GitHub**: инструменты `github_read` и `github_write` для GitHub REST API (`internal/tools/github`), скилл `skills/github`; чтение без подтверждения, изменения - с подтверждением и токеном `GITHUB_TOKEN`.
 - **Скилл Git-workflow**: `skills/git-workflow` - работа с локальным репозиторием через `run_command`: статус, diff, история, ветки, коммиты, merge/rebase и разрешение конфликтов.
 - **Скилл Code-review**: `skills/code-review` - ревью локальных изменений и GitHub PR с уровнями важности, Go-чек-листом и форматом находок `file:line`.
+- **Скилл Debugging**: `skills/debugging` - систематическая отладка кода, тестов, Docker, Telegram, воркера и LiteLLM; проектные команды и известные грабли - в `references/PROJECT.md`.
 - **Подключение MCP-серверов** по stdio: инструменты внешнего сервера попадают в общий реестр (`internal/mcp`).
 - **Долговременная память**: факты сохраняются с эмбеддингами и подмешиваются в контекст через pgvector (`internal/memory`).
 - **Сжатие истории (compaction)**: старая часть сессии пересказывается в `sessions.summary`, граница покрытия - `summary_cutoff_message_id`.

@@ -12,6 +12,7 @@
 - `internal/tools/skills` + `skills/`: стандарт SKILL.md (Agent Skills) - каталог `skills/<имя>/SKILL.md` с YAML-шапкой (name, description), валидацией и прогрессивной загрузкой через инструмент `load_skill`.
 - `skills/git-workflow`: локальный Git через `run_command` - статус, diff, история, ветки, коммиты, merge/rebase и конфликты; никаких force/reset/clean без явной просьбы пользователя.
 - `skills/code-review`: ревью изменений и GitHub PR - уровни важности, Go-чек-лист (`references/GO-CHECKLIST.md`), формат находок `path:line` с влиянием и исправлением; код не правится без просьбы.
+- `skills/debugging`: систематическая отладка - воспроизведение, гипотезы, минимальные правки и проверка; проектные команды, логи, SQL и известные грабли в `references/PROJECT.md`.
 - `internal/tools/web`: `web_search` и `fetch_url` через локальный SearXNG (`SEARXNG_URL`), SSRF-защита: приватные и локальные адреса блокируются на уровне DNS и соединения.
 - `internal/tools/github` + `skills/github`: GitHub REST API - `github_read` (GET, без подтверждения) и `github_write` (POST/PATCH/PUT/DELETE, подтверждение обязательно), токен `GITHUB_TOKEN`, адрес API `GITHUB_API_URL`; скилл содержит порядок работы и шпаргалку по эндпоинтам.
 - `internal/tools/sandbox` + `internal/tools/shell.go`: резолвинг путей внутри workspace, блок-лист секретов, shell-инструмент `run_command` с опциональным запуском в docker-песочнице (`SHELL_SANDBOX_IMAGE`).

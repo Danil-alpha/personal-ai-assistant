@@ -33,5 +33,30 @@ services:
       - ./litellm_config.yaml:/app/config.yaml:ro
     command: ["--config", "/app/config.yaml", "--port", "4000"]
 
+  # Telegram-бот: long polling, входящие порты не нужны.
+  telegram-bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: assistant-telegram:local
+    container_name: assistant-telegram
+    depends_on:
+      postgres:
+        condition: service_healthy
+      litellm:
+        condition: service_started
+    env_file:
+      - .env
+    environment:
+      # Внутри docker-сети БД доступна по имени сервиса и стандартному порту.
+      DATABASE_URL: postgres://${POSTGRES_USER:-assistant}:${POSTGRES_PASSWORD:-assistant_secret_pass}@postgres:5432/${POSTGRES_DB:-assistant_db}?sslmode=disable
+      # Шлюз LiteLLM доступен по имени сервиса, а не по localhost.
+      LITELLM_URL: http://litellm:4000
+    volumes:
+      # Workspace агента: инструменты работают в пределах этой директории.
+      - ./:/workspace
+    restart: unless-stopped
+    entrypoint: ["/usr/local/bin/assistant-telegram"]
+
 volumes:
   pg_data:

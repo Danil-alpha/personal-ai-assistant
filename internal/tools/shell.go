@@ -24,7 +24,7 @@ const (
 
 type ShellOptions struct {
 	WorkspaceRoot   string
-	SandboxImage    string // например "alpine:3.20"; если пусто — локальная оболочка
+	SandboxImage    string // например "ai-sandbox:latest"; если пусто — локальная оболочка
 	DefaultTimeout  time.Duration
 	RequireApproval bool
 }
@@ -66,7 +66,7 @@ func (t *ShellTool) Definition() gateway.ToolDefinition {
 					},
 					"timeout_sec": map[string]any{
 						"type":        "integer",
-						"description": "Timeout in seconds (default 15, max 120)",
+						"description": "Timeout in seconds (default 15, max 300)",
 					},
 				},
 				"required": []string{"command"},
@@ -97,8 +97,8 @@ func (t *ShellTool) Execute(ctx context.Context, rawArgs json.RawMessage) (strin
 
 	timeout := t.opts.DefaultTimeout
 	if args.TimeoutSec > 0 {
-		if args.TimeoutSec > 120 {
-			args.TimeoutSec = 120
+		if args.TimeoutSec > 300 {
+			args.TimeoutSec = 300
 		}
 		timeout = time.Duration(args.TimeoutSec) * time.Second
 	}
@@ -149,13 +149,17 @@ func (t *ShellTool) buildCmd(ctx context.Context, absWorkdir, command string) *e
 			"--cpus", "2",
 			"--pids-limit", "128",
 			"-v", mount,
-			"-w", "/workspace",
+			"-v", "ai-sandbox-gocache:/tmp/gocache",
 		}
 		if goPath := os.Getenv("GOPATH"); goPath != "" {
 			modCache := filepath.ToSlash(filepath.Join(goPath, "pkg", "mod"))
 			dockerArgs = append(dockerArgs, "-v", modCache+":/go/pkg/mod")
 		}
-		dockerArgs = append(dockerArgs, t.opts.SandboxImage, "sh", "-c", command)
+		dockerArgs = append(dockerArgs,
+			"-w", "/workspace",
+			t.opts.SandboxImage,
+			"sh", "-c", command,
+		)
 		return exec.CommandContext(ctx, "docker", dockerArgs...)
 	}
 

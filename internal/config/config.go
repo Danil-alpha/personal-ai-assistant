@@ -27,6 +27,8 @@ type Config struct {
 	SummaryMaxChars      int
 	ShellSandboxImage    string
 	ShellTimeoutSec      int
+	TelegramBotToken     string
+	TelegramAllowedUsers []string
 	MCPServerName        string
 	MCPServerCommand     string
 	MCPServerArgs        []string
@@ -58,6 +60,8 @@ func Load() (*Config, error) {
 		SummaryMaxChars:      getEnvInt("SUMMARY_MAX_CHARS", 2000),
 		ShellSandboxImage:    os.Getenv("SHELL_SANDBOX_IMAGE"),
 		ShellTimeoutSec:      getEnvInt("SHELL_TIMEOUT_SEC", 15),
+		TelegramBotToken:     os.Getenv("TELEGRAM_BOT_TOKEN"),
+		TelegramAllowedUsers: splitList(os.Getenv("TELEGRAM_ALLOWED_USERS")),
 		MCPServerName:        getEnvOrDefault("MCP_SERVER_NAME", "default"),
 		MCPServerCommand:     os.Getenv("MCP_SERVER_COMMAND"),
 		MCPServerArgs:        mcpArgs,
@@ -99,4 +103,18 @@ func getEnvBool(key string, fallback bool) bool {
 		return fallback
 	}
 	return v
+}
+
+// splitList разбирает список, разделённый запятыми или пробелами, отбрасывая пустые элементы.
+func splitList(raw string) []string {
+	fields := strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ',' || r == ' ' || r == '\t' || r == '\n' || r == ';'
+	})
+	out := make([]string, 0, len(fields))
+	for _, f := range fields {
+		if f = strings.TrimSpace(f); f != "" {
+			out = append(out, f)
+		}
+	}
+	return out
 }

@@ -10,6 +10,7 @@
 - `internal/agent`: ядро Agent Loop, сборка контекста и сжатие истории сессии в `sessions.summary` (граница покрытия — `summary_cutoff_message_id`).
 - `internal/tools`: единый контракт и реестр инструментов, файловые инструменты и безопасная работа с workspace.
 - `internal/tools/skills` + `skills/`: стандарт SKILL.md (Agent Skills) — каталог `skills/<имя>/SKILL.md` с YAML-шапкой (name, description), валидацией и прогрессивной загрузкой через инструмент `load_skill`.
+- `skills/git-workflow`: локальный Git через `run_command` — статус, diff, история, ветки, коммиты, merge/rebase и конфликты; никаких force/reset/clean без явной просьбы пользователя.
 - `internal/tools/web`: `web_search` и `fetch_url` через локальный SearXNG (`SEARXNG_URL`), SSRF-защита: приватные и локальные адреса блокируются на уровне DNS и соединения.
 - `internal/tools/github` + `skills/github`: GitHub REST API — `github_read` (GET, без подтверждения) и `github_write` (POST/PATCH/PUT/DELETE, подтверждение обязательно), токен `GITHUB_TOKEN`, адрес API `GITHUB_API_URL`; скилл содержит порядок работы и шпаргалку по эндпоинтам.
 - `internal/tools/sandbox` + `internal/tools/shell.go`: резолвинг путей внутри workspace, блок-лист секретов, shell-инструмент `run_command` с опциональным запуском в docker-песочнице (`SHELL_SANDBOX_IMAGE`).

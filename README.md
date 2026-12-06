@@ -14,6 +14,7 @@
 - **Shell-инструмент `run_command`** с подтверждением перед выполнением: опциональная изоляция в docker-песочнице, кроссплатформенность (PowerShell 7+ на Windows с fallback на 5.1, `sh` на Linux/macOS), таймаут до 300 с.
 - **Веб-поиск без API-ключей**: инструменты `web_search` и `fetch_url` через локальный SearXNG (`internal/tools/web`); SSRF-защита — приватные и локальные адреса блокируются на уровне DNS и соединения.
 - **Интеграция с GitHub**: инструменты `github_read` и `github_write` для GitHub REST API (`internal/tools/github`), скилл `skills/github`; чтение без подтверждения, изменения — с подтверждением и токеном `GITHUB_TOKEN`.
+- **Скилл Git-workflow**: `skills/git-workflow` — работа с локальным репозиторием через `run_command`: статус, diff, история, ветки, коммиты, merge/rebase и разрешение конфликтов.
 - **Подключение MCP-серверов** по stdio: инструменты внешнего сервера попадают в общий реестр (`internal/mcp`).
 - **Долговременная память**: факты сохраняются с эмбеддингами и подмешиваются в контекст через pgvector (`internal/memory`).
 - **Сжатие истории (compaction)**: старая часть сессии пересказывается в `sessions.summary`, граница покрытия — `summary_cutoff_message_id`.

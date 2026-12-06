@@ -125,7 +125,7 @@ func TestLoad_FindsSkillsSorted(t *testing.T) {
 	if !ok || skill.Dir != "skills/alpha" {
 		t.Fatalf("Get(alpha) = %+v, %v", skill, ok)
 	}
-	if want := "- alpha — First.\n- zeta — Last."; catalog.Prompt() != want {
+	if want := "- alpha - First.\n- zeta - Last."; catalog.Prompt() != want {
 		t.Fatalf("Prompt() = %q, want %q", catalog.Prompt(), want)
 	}
 }

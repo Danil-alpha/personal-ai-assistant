@@ -24,7 +24,7 @@ import (
 const (
 	userID       = "local"
 	channel      = "cli"
-	systemPrompt = "Ты персональный ИИ-ассистент разработчика. Отвечай кратко и по делу. Если нужны фактические данные или действия — используй доступные инструменты. Изменения файлов и выполнение shell-команд требуют подтверждения пользователя: если вызов отклонён, не повторяй его, а уточни у пользователя, что сделать."
+	systemPrompt = "Ты персональный ИИ-ассистент разработчика. Отвечай кратко и по делу. Если нужны фактические данные или действия - используй доступные инструменты. Изменения файлов и выполнение shell-команд требуют подтверждения пользователя: если вызов отклонён, не повторяй его, а уточни у пользователя, что сделать."
 	messageLimit = 50
 )
 
@@ -69,12 +69,12 @@ func run(logger *slog.Logger) error {
 	registry.Register(web.NewSearch(webCfg))
 	registry.Register(web.NewFetch(webCfg))
 
-	// GitHub REST API: чтение без подтверждения, изменения — с подтверждением.
+	// GitHub REST API: чтение без подтверждения, изменения - с подтверждением.
 	githubCfg := github.Config{Token: cfg.GitHubToken, BaseURL: cfg.GitHubAPIURL}
 	registry.Register(github.NewRead(githubCfg))
 	registry.Register(github.NewWrite(githubCfg))
 
-	// Напоминания: инструмент пишет в общую очередь tasks, показ просроченных — ниже в REPL.
+	// Напоминания: инструмент пишет в общую очередь tasks, показ просроченных - ниже в REPL.
 	registry.Register(reminders.NewTool(st))
 
 	instructions, err := registry.LoadInstructions()
@@ -150,7 +150,7 @@ func printBanner(sessionID any) {
 		sid = sid[:8]
 	}
 	fmt.Println("=== Персональный ИИ-ассистент разработчика (CLI) ===")
-	fmt.Printf("Сессия: %s. /exit — выход.\n\n", sid)
+	fmt.Printf("Сессия: %s. /exit - выход.\n\n", sid)
 }
 
 // printDueReminders показывает дозревшие напоминания канала CLI и помечает их выполненными.

@@ -15,15 +15,15 @@ import (
 )
 
 const (
-	// defaultApprovalTimeout — сколько ждём нажатия кнопки, прежде чем отказать.
+	// defaultApprovalTimeout - сколько ждём нажатия кнопки, прежде чем отказать.
 	defaultApprovalTimeout = 5 * time.Minute
-	// pendingBuffer — размер буфера на каждый запрос разрешения.
+	// pendingBuffer - размер буфера на каждый запрос разрешения.
 	pendingBuffer = 1
 )
 
 var errApprovalTimeout = errors.New("подтверждение не получено вовремя")
 
-// pendingApproval — запрос подтверждения, ожидающий нажатия кнопки.
+// pendingApproval - запрос подтверждения, ожидающий нажатия кнопки.
 type pendingApproval struct {
 	id        string
 	chatID    int64
@@ -125,7 +125,7 @@ func (a *ChannelApprover) Approve(ctx context.Context, req agent.ApprovalRequest
 		a.finishApprovalMessage(chatID, messageID, text, allowed)
 		return allowed, nil
 	case <-timeout.C:
-		a.finishApprovalMessage(chatID, messageID, text+"\n\n⌛ Время ожидания истекло — изменение отклонено.", false)
+		a.finishApprovalMessage(chatID, messageID, text+"\n\n⌛ Время ожидания истекло - изменение отклонено.", false)
 		return false, errApprovalTimeout
 	case <-ctx.Done():
 		a.finishApprovalMessage(chatID, messageID, text+"\n\n✖️ Запрос отменён.", false)

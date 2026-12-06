@@ -1,4 +1,4 @@
-// Package reminders — напоминания пользователю по расписанию на основе очереди tasks.
+// Package reminders - напоминания пользователю по расписанию на основе очереди tasks.
 // Инструмент create_reminder кладёт задачу kind=reminder в очередь; доставку выполняет
 // поллер в процессе интерфейса-получателя (Telegram-бот шлёт сообщение, CLI показывает
 // при запуске), поэтому фоновый воркер для напоминаний не нужен.
@@ -29,10 +29,10 @@ const (
 	pastSlack = 30 * time.Second
 )
 
-// Payload — содержимое задачи kind=reminder в tasks.payload.
+// Payload - содержимое задачи kind=reminder в tasks.payload.
 type Payload struct {
 	Text string `json:"text"`
-	// ChatID — куда доставлять в Telegram; для CLI не задаётся.
+	// ChatID - куда доставлять в Telegram; для CLI не задаётся.
 	ChatID int64 `json:"chat_id,omitempty"`
 }
 
@@ -57,7 +57,7 @@ func FromContext(ctx context.Context) (SessionContext, bool) {
 	return sc, ok
 }
 
-// Tool — инструмент create_reminder: планирует одноразовое напоминание.
+// Tool - инструмент create_reminder: планирует одноразовое напоминание.
 type Tool struct {
 	store *store.Store
 }

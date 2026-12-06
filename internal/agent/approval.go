@@ -11,7 +11,7 @@ import (
 	"personal-ai-assistant/internal/tools"
 )
 
-// ApprovalRequest — запрос на подтверждение вызова инструмента, меняющего состояние.
+// ApprovalRequest - запрос на подтверждение вызова инструмента, меняющего состояние.
 type ApprovalRequest struct {
 	ToolName string
 	Args     json.RawMessage
@@ -31,14 +31,14 @@ func (f ApproveFunc) Approve(ctx context.Context, req ApprovalRequest) (bool, er
 	return f(ctx, req)
 }
 
-// approvalDeniedPayload — ответ инструмента, который пользователь отказался выполнять.
+// approvalDeniedPayload - ответ инструмента, который пользователь отказался выполнять.
 func approvalDeniedPayload(call gateway.ToolCall) string {
 	return fmt.Sprintf(`{"error":"tool call %q denied by user"}`, call.Function.Name)
 }
 
 // authorizeToolCall проверяет, разрешено ли выполнять вызов.
 // Возвращает пустую строку, если подтверждение не требуется или получено,
-// иначе — текст tool-сообщения об отказе.
+// иначе - текст tool-сообщения об отказе.
 func authorizeToolCall(ctx context.Context, approver Approver, registry *tools.Registry, call gateway.ToolCall) (string, error) {
 	if approver == nil || registry == nil || !registry.RequiresApproval(call.Function.Name) {
 		return "", nil

@@ -38,7 +38,7 @@ func (f *fakeRecaller) Recall(_ context.Context, _, _ string) ([]store.Memory, e
 }
 
 // newScriptedGateway возвращает клиент шлюза, который на первый запрос отвечает
-// вызовом get_current_time, а на остальные — финальным ответом.
+// вызовом get_current_time, а на остальные - финальным ответом.
 func newScriptedGateway(t *testing.T) (*gateway.Client, func() []gateway.ChatRequest) {
 	t.Helper()
 

@@ -59,7 +59,7 @@ type Runner struct {
 	logger   *slog.Logger
 }
 
-// NewRunner собирает цикл. recaller может быть nil — тогда поиск воспоминаний отключён.
+// NewRunner собирает цикл. recaller может быть nil - тогда поиск воспоминаний отключён.
 func NewRunner(cfg Config, st *store.Store, gw *gateway.Client, registry *tools.Registry, recaller Recaller, logger *slog.Logger) *Runner {
 	if logger == nil {
 		logger = slog.Default()
@@ -264,7 +264,7 @@ func buildGatewayMessages(systemPrompt string, history []store.Message) ([]gatew
 	return repairToolResults(reqMessages), nil
 }
 
-// missingToolResult — ответ на вызов инструмента, результат которого не сохранился.
+// missingToolResult - ответ на вызов инструмента, результат которого не сохранился.
 const missingToolResult = `{"error":"tool result unavailable: the previous turn was interrupted"}`
 
 // repairToolResults приводит историю к протоколу шлюза: за сообщением ассистента с tool_calls

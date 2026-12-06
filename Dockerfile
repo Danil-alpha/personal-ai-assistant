@@ -10,7 +10,7 @@ ENV GOCACHE=/tmp/gocache \
 
 WORKDIR /src
 
-# Сначала только манифесты и vendor — слой кешируется между сборками.
+# Сначала только манифесты и vendor - слой кешируется между сборками.
 COPY go.mod go.sum ./
 COPY vendor ./vendor
 COPY cmd ./cmd
@@ -19,7 +19,7 @@ COPY internal ./internal
 RUN go build -mod=vendor -trimpath -ldflags="-s -w" -o /out/assistant-telegram ./cmd/telegram \
  && go build -mod=vendor -trimpath -ldflags="-s -w" -o /out/assistant-cli ./cmd/cli
 
-# Рантайм: нужен shell, git и базовые утилиты — исполнитель shell-инструментов.
+# Рантайм: нужен shell, git и базовые утилиты - исполнитель shell-инструментов.
 FROM alpine:3.24
 
 RUN apk add --no-cache ca-certificates git bash openssh-client ripgrep \
@@ -28,7 +28,7 @@ RUN apk add --no-cache ca-certificates git bash openssh-client ripgrep \
 COPY --from=build /out/assistant-telegram /usr/local/bin/assistant-telegram
 COPY --from=build /out/assistant-cli /usr/local/bin/assistant-cli
 
-# Рабочая директория агента: сюда монтируется проект, /workspace — корень песочницы файловых инструментов.
+# Рабочая директория агента: сюда монтируется проект, /workspace - корень песочницы файловых инструментов.
 WORKDIR /workspace
 RUN mkdir -p /workspace && chown -R assistant:assistant /workspace
 

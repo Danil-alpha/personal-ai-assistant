@@ -10,11 +10,11 @@ import (
 	"personal-ai-assistant/internal/tools/sandbox"
 )
 
-// InstructionFileNames — файлы с инструкциями уровня каталога (стандарт AGENTS.md),
+// InstructionFileNames - файлы с инструкциями уровня каталога (стандарт AGENTS.md),
 // от общего к частному.
 var InstructionFileNames = []string{"AGENTS.md"}
 
-// Instruction — текст одного файла инструкций и его расположение в workspace.
+// Instruction - текст одного файла инструкций и его расположение в workspace.
 type Instruction struct {
 	Path    string // относительный путь от корня workspace
 	Content string
@@ -31,7 +31,7 @@ func (r *Registry) LoadInstructions() (string, error) {
 
 // LoadInstructionsFor читает AGENTS.md, применимые к файлу или каталогу userPath:
 // сначала файлы из корня workspace, затем из каждого каталога на пути к цели
-// (более глубокие файлы дополняют, а не заменяют корневые). Путь может ещё не существовать —
+// (более глубокие файлы дополняют, а не заменяют корневые). Путь может ещё не существовать -
 // тогда берётся ближайший существующий каталог.
 func (r *Registry) LoadInstructionsFor(userPath string) (string, error) {
 	userPath = strings.TrimSpace(userPath)

@@ -48,7 +48,7 @@ func (s *Store) FindMemoryByContent(ctx context.Context, userID, content string)
 }
 
 // SearchMemories возвращает не более limit воспоминаний пользователя, ближайших к embedding.
-// В Score лежит косинусная близость (1 - дистанция), порядок — от самых близких.
+// В Score лежит косинусная близость (1 - дистанция), порядок - от самых близких.
 func (s *Store) SearchMemories(ctx context.Context, userID string, embedding []float64, limit int) ([]Memory, error) {
 	if limit <= 0 {
 		limit = 5

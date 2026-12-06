@@ -154,7 +154,7 @@ func (s *Store) RescheduleTask(ctx context.Context, taskID int64, runAt time.Tim
 
 // ClaimDueReminders атомарно забирает до limit дозревших напоминаний канала и переводит
 // их в статус running. Доставку выполняет процесс интерфейса (Telegram-бот, CLI),
-// а не фоновый воркер — см. internal/reminders.
+// а не фоновый воркер - см. internal/reminders.
 func (s *Store) ClaimDueReminders(ctx context.Context, sourceChannel string, limit int) ([]Task, error) {
 	if limit <= 0 {
 		limit = 10

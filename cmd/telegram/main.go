@@ -23,7 +23,7 @@ import (
 
 const (
 	messageLimit = 50
-	systemPrompt = "Ты персональный ИИ-ассистент разработчика, работающий в Telegram. Отвечай кратко, по делу и без разметки Markdown: сообщения уходят обычным текстом, поэтому списки делай строками с дефисом, а код — отступом. Если нужны фактические данные или действия — используй доступные инструменты. Изменения файлов и команды требуют подтверждения кнопками: если вызов отклонён, не повторяй его, а уточни у пользователя, что сделать."
+	systemPrompt = "Ты персональный ИИ-ассистент разработчика, работающий в Telegram. Отвечай кратко, по делу и без разметки Markdown: сообщения уходят обычным текстом, поэтому списки делай строками с дефисом, а код - отступом. Если нужны фактические данные или действия - используй доступные инструменты. Изменения файлов и команды требуют подтверждения кнопками: если вызов отклонён, не повторяй его, а уточни у пользователя, что сделать."
 )
 
 func main() {
@@ -59,7 +59,7 @@ func run(logger *slog.Logger) error {
 	cleanupTools := tools.RegisterExtensions(ctx, registry, cfg, logger)
 	defer cleanupTools()
 
-	// GitHub REST API: чтение без подтверждения, изменения — с подтверждением кнопками.
+	// GitHub REST API: чтение без подтверждения, изменения - с подтверждением кнопками.
 	githubCfg := github.Config{Token: cfg.GitHubToken, BaseURL: cfg.GitHubAPIURL}
 	registry.Register(github.NewRead(githubCfg))
 	registry.Register(github.NewWrite(githubCfg))
@@ -118,7 +118,7 @@ func run(logger *slog.Logger) error {
 		return fmt.Errorf("init telegram bot: %w", err)
 	}
 
-	// Доставка напоминаний — сам бот: поллер в этом же процессе забирает дозревшие задачи
+	// Доставка напоминаний - сам бот: поллер в этом же процессе забирает дозревшие задачи
 	// kind=reminder и шлёт их в чат, поэтому cmd/worker для них не нужен.
 	notifier := reminders.NotifierFunc(func(ctx context.Context, chatID int64, text string) error {
 		_, err := client.SendMessage(ctx, telegram.SendMessageParams{ChatID: chatID, Text: text})
@@ -136,7 +136,7 @@ func run(logger *slog.Logger) error {
 
 // memoryUserID возвращает идентификатор пользователя для воспоминаний.
 // В Telegram чатов может быть несколько, поэтому воспоминания привязываются к первому
-// разрешённому пользователю, а при пустом списке — к общей записи "telegram".
+// разрешённому пользователю, а при пустом списке - к общей записи "telegram".
 func memoryUserID(cfg *config.Config) string {
 	if len(cfg.TelegramAllowedUsers) > 0 {
 		if id := strings.TrimSpace(cfg.TelegramAllowedUsers[0]); id != "" {

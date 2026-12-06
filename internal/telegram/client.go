@@ -14,7 +14,7 @@ import (
 // maxResponseBytes ограничивает тело ответа Bot API: getUpdates может вернуть объёмный JSON.
 const maxResponseBytes = 8 * 1024 * 1024
 
-// Client — минимальный клиент Telegram Bot API на стандартной библиотеке.
+// Client - минимальный клиент Telegram Bot API на стандартной библиотеке.
 // Поддерживается только то, что нужно боту: long polling и отправка сообщений.
 type Client struct {
 	baseURL    string
@@ -22,7 +22,7 @@ type Client struct {
 	httpClient *http.Client
 }
 
-// NewClient создаёт клиент. token — значение из @BotFather.
+// NewClient создаёт клиент. token - значение из @BotFather.
 func NewClient(token string) *Client {
 	return &Client{
 		baseURL: "https://api.telegram.org",
@@ -34,31 +34,31 @@ func NewClient(token string) *Client {
 	}
 }
 
-// Update — входящее обновление от Telegram. Разбираются только нужные поля.
+// Update - входящее обновление от Telegram. Разбираются только нужные поля.
 type Update struct {
 	UpdateID      int64          `json:"update_id"`
 	Message       *Message       `json:"message"`
 	CallbackQuery *CallbackQuery `json:"callback_query"`
 }
 
-// Message — сообщение в чате.
+// Message - сообщение в чате.
 type Message struct {
 	MessageID int64  `json:"message_id"`
 	Date      int64  `json:"date"`
 	Text      string `json:"text"`
 	Chat      Chat   `json:"chat"`
 	From      *User  `json:"from"`
-	// ReplyTo — сообщение, на которое отвечает пользователь (reply), если оно есть.
+	// ReplyTo - сообщение, на которое отвечает пользователь (reply), если оно есть.
 	ReplyTo *Message `json:"reply_to_message,omitempty"`
 }
 
-// Chat — чат Telegram.
+// Chat - чат Telegram.
 type Chat struct {
 	ID   int64  `json:"id"`
 	Type string `json:"type"`
 }
 
-// User — пользователь Telegram.
+// User - пользователь Telegram.
 type User struct {
 	ID        int64  `json:"id"`
 	IsBot     bool   `json:"is_bot"`
@@ -66,7 +66,7 @@ type User struct {
 	Username  string `json:"username"`
 }
 
-// CallbackQuery — нажатие инлайн-кнопки.
+// CallbackQuery - нажатие инлайн-кнопки.
 type CallbackQuery struct {
 	ID      string   `json:"id"`
 	From    User     `json:"from"`
@@ -74,18 +74,18 @@ type CallbackQuery struct {
 	Data    string   `json:"data"`
 }
 
-// InlineButton — кнопка инлайн-клавиатуры.
+// InlineButton - кнопка инлайн-клавиатуры.
 type InlineButton struct {
 	Text         string `json:"text"`
 	CallbackData string `json:"callback_data,omitempty"`
 }
 
-// InlineKeyboard — инлайн-клавиатура под сообщением.
+// InlineKeyboard - инлайн-клавиатура под сообщением.
 type InlineKeyboard struct {
 	InlineKeyboard [][]InlineButton `json:"inline_keyboard"`
 }
 
-// SendMessageParams — параметры отправки сообщения.
+// SendMessageParams - параметры отправки сообщения.
 type SendMessageParams struct {
 	ChatID      int64
 	Text        string
@@ -107,7 +107,7 @@ type apiResponse struct {
 	} `json:"parameters"`
 }
 
-// APIError — ошибка, вернувшаяся от Bot API с кодом ответа.
+// APIError - ошибка, вернувшаяся от Bot API с кодом ответа.
 type APIError struct {
 	Code        int
 	Description string
@@ -219,7 +219,7 @@ func (c *Client) SendMessage(ctx context.Context, p SendMessageParams) (int64, e
 }
 
 // EditMessageText заменяет текст и клавиатуру уже отправленного сообщения.
-// Если сообщение не изменилось, Telegram возвращает ошибку 400 — она считается успехом.
+// Если сообщение не изменилось, Telegram возвращает ошибку 400 - она считается успехом.
 func (c *Client) EditMessageText(ctx context.Context, chatID, messageID int64, text string, markup *InlineKeyboard) error {
 	payload := map[string]any{
 		"chat_id":                  chatID,

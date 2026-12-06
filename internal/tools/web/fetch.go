@@ -18,7 +18,7 @@ import (
 	"personal-ai-assistant/internal/gateway"
 )
 
-// Fetch — инструмент fetch_url: скачивает страницу и возвращает её текст без HTML-тегов.
+// Fetch - инструмент fetch_url: скачивает страницу и возвращает её текст без HTML-тегов.
 // Локальные и приватные адреса запрещены (защита от SSRF), размер ответа ограничен.
 type Fetch struct {
 	cfg    Config
@@ -200,7 +200,7 @@ func newGuardedTransport(allowPrivate bool) http.RoundTripper {
 		}
 		return conn, nil
 	}
-	// Прокси из окружения может привести к приватному адресу — не используем.
+	// Прокси из окружения может привести к приватному адресу - не используем.
 	transport.Proxy = nil
 	return transport
 }
@@ -239,7 +239,7 @@ func checkURLAllowed(target *url.URL, allowPrivate bool) error {
 	return nil
 }
 
-// carrierGradeNAT — 100.64.0.0/10, не входит в net.IP.IsPrivate.
+// carrierGradeNAT - 100.64.0.0/10, не входит в net.IP.IsPrivate.
 var carrierGradeNAT = &net.IPNet{IP: net.IPv4(100, 64, 0, 0).To4(), Mask: net.CIDRMask(10, 32)}
 
 func isForbiddenIP(ip net.IP) bool {

@@ -15,7 +15,7 @@ import (
 	"personal-ai-assistant/internal/agent"
 )
 
-// request — разобранный вызов Bot API, который увидел тестовый сервер.
+// request - разобранный вызов Bot API, который увидел тестовый сервер.
 type recordedCall struct {
 	method string
 	body   map[string]any
@@ -41,7 +41,7 @@ func newFakeAPI(t *testing.T, handler func(method string, body map[string]any) a
 			return
 		}
 
-		// Путь вида /bot<token>/<method>: метод — последний сегмент.
+		// Путь вида /bot<token>/<method>: метод - последний сегмент.
 		segments := strings.Split(strings.TrimSuffix(r.URL.Path, "/"), "/")
 		method := segments[len(segments)-1]
 

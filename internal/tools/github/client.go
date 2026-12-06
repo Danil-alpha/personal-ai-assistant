@@ -21,7 +21,7 @@ const (
 	userAgent              = "personal-ai-assistant/1.0"
 )
 
-// Config — настройки клиента GitHub.
+// Config - настройки клиента GitHub.
 type Config struct {
 	Token            string
 	BaseURL          string

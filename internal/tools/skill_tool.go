@@ -30,7 +30,7 @@ func (t *LoadSkillTool) Definition() gateway.ToolDefinition {
 		Type: "function",
 		Function: gateway.FunctionDefinition{
 			Name:        "load_skill",
-			Description: "Load the full instructions of a skill by name. Skills are listed in the system prompt as \"name — description\"; call this when a task matches a description and follow the returned instructions. Companion files of the skill (references/, scripts/, assets/) can be read with read_file using the skill directory from the response.",
+			Description: "Load the full instructions of a skill by name. Skills are listed in the system prompt as \"name - description\"; call this when a task matches a description and follow the returned instructions. Companion files of the skill (references/, scripts/, assets/) can be read with read_file using the skill directory from the response.",
 			Parameters: map[string]any{
 				"type": "object",
 				"properties": map[string]any{

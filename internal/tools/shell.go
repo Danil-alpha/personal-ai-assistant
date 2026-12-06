@@ -24,7 +24,7 @@ const (
 
 type ShellOptions struct {
 	WorkspaceRoot   string
-	SandboxImage    string // например "assistant-sandbox:latest"; если пусто — локальная оболочка
+	SandboxImage    string // например "assistant-sandbox:latest"; если пусто - локальная оболочка
 	DefaultTimeout  time.Duration
 	RequireApproval bool
 }

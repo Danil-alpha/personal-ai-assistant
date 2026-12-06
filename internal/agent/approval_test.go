@@ -22,7 +22,7 @@ func (a *recordingApprover) Approve(_ context.Context, req ApprovalRequest) (boo
 	return a.allowed, a.err
 }
 
-// approvalStubTool — инструмент, который можно пометить как требующий подтверждения.
+// approvalStubTool - инструмент, который можно пометить как требующий подтверждения.
 type approvalStubTool struct {
 	name             string
 	requiresApproval bool

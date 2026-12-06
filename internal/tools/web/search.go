@@ -16,19 +16,19 @@ import (
 	"personal-ai-assistant/internal/gateway"
 )
 
-// Config — общие настройки веб-инструментов.
+// Config - общие настройки веб-инструментов.
 type Config struct {
-	// SearchURL — базовый URL SearXNG, например http://localhost:8888.
+	// SearchURL - базовый URL SearXNG, например http://localhost:8888.
 	SearchURL string
-	// Timeout — ограничение на один HTTP-запрос.
+	// Timeout - ограничение на один HTTP-запрос.
 	Timeout time.Duration
-	// MaxResults — сколько результатов отдаёт web_search по умолчанию.
+	// MaxResults - сколько результатов отдаёт web_search по умолчанию.
 	MaxResults int
-	// SnippetRunes — максимально длинный анонс результата поиска.
+	// SnippetRunes - максимально длинный анонс результата поиска.
 	SnippetRunes int
-	// FetchMaxBytes — сколько байтов страницы разрешено скачать.
+	// FetchMaxBytes - сколько байтов страницы разрешено скачать.
 	FetchMaxBytes int64
-	// FetchMaxChars — сколько символов текста страницы возвращается модели.
+	// FetchMaxChars - сколько символов текста страницы возвращается модели.
 	FetchMaxChars int
 	// AllowPrivateNetworks отключает запрет на локальные и приватные адреса.
 	// Только для тестов с httptest.Server: в production запросы к приватным
@@ -65,14 +65,14 @@ const (
 	maxRedirectsError = "stopped after 5 redirects"
 )
 
-// errPrivateNetwork — обращение к локальному или приватному адресу через fetch_url.
+// errPrivateNetwork - обращение к локальному или приватному адресу через fetch_url.
 var errPrivateNetwork = errors.New("access to local or private network addresses is not allowed")
 
 func newUserAgent() string {
 	return "personal-ai-assistant/1.0"
 }
 
-// Search — инструмент web_search: запрос к SearXNG в формате json.
+// Search - инструмент web_search: запрос к SearXNG в формате json.
 type Search struct {
 	cfg    Config
 	client *http.Client

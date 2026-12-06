@@ -25,7 +25,7 @@ func AppendSummary(prompt, sessionSummary string) string {
 // В промпт попадают только имена и описания; полное тело модели загружает через load_skill.
 func AppendSkills(prompt, skills string) string {
 	if s := strings.TrimSpace(skills); s != "" {
-		return appendSection(prompt, "## Доступные скиллы\nСкиллы — готовые инструкции для типовых задач. Если задача подходит под описание скилла, вызови load_skill с его именем и следуй инструкциям. Дополнительные файлы из каталога скилла читай через read_file.\n"+s)
+		return appendSection(prompt, "## Доступные скиллы\nСкиллы - готовые инструкции для типовых задач. Если задача подходит под описание скилла, вызови load_skill с его именем и следуй инструкциям. Дополнительные файлы из каталога скилла читай через read_file.\n"+s)
 	}
 	return prompt
 }

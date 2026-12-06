@@ -41,7 +41,7 @@ services:
 
   searxng:
     # Локальный метапоиск без API-ключей. Инструмент web_search ходит на SEARXNG_URL.
-    # Конфигурация — в ./searxng/settings.yml (включён формат json).
+    # Конфигурация - в ./searxng/settings.yml (включён формат json).
     # GHCR-зеркало официального образа: Docker Hub может быть недоступен из сети.
     image: ghcr.io/searxng/searxng:latest
     container_name: assistant-searxng
@@ -62,7 +62,7 @@ services:
 
   jaeger:
     # Трассировка вызовов LLM-шлюза: LiteLLM экспортирует span'ы в Jaeger (OTLP).
-    # UI: http://localhost:16686, сервис — assistant-litellm.
+    # UI: http://localhost:16686, сервис - assistant-litellm.
     image: quay.io/jaegertracing/all-in-one:latest
     container_name: assistant-jaeger
     environment:

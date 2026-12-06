@@ -77,7 +77,7 @@ func (r *Registry) Root() string {
 	return r.root
 }
 
-// SkillsPrompt возвращает список доступных скиллов "name — description" для системного промпта.
+// SkillsPrompt возвращает список доступных скиллов "name - description" для системного промпта.
 // Полные инструкции модели нужно запрашивать через инструмент load_skill.
 func (r *Registry) SkillsPrompt() string {
 	return r.skillCatalog.Prompt()

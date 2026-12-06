@@ -178,16 +178,16 @@ func TestRegistry_RequiresApproval(t *testing.T) {
 	}
 
 	for name, want := range map[string]bool{
-		"write_file":       true,
-		"edit_file":        true,
-		"read_file":        false,
-		"list_dir":         false,
-		"tree":             false,
-		"search_files":     false,
+		"write_file":        true,
+		"edit_file":         true,
+		"read_file":         false,
+		"list_dir":          false,
+		"tree":              false,
+		"search_files":      false,
 		"load_instructions": false,
 		"load_skill":        false,
-		"get_current_time": false,
-		"missing_tool":     false,
+		"get_current_time":  false,
+		"missing_tool":      false,
 	} {
 		if got := reg.RequiresApproval(name); got != want {
 			t.Errorf("RequiresApproval(%q) = %v, want %v", name, got, want)
@@ -205,7 +205,7 @@ func TestRegistry_Skills(t *testing.T) {
 		t.Fatalf("NewRegistry: %v", err)
 	}
 
-	if want := "- code-review — Review Go changes for common mistakes."; reg.SkillsPrompt() != want {
+	if want := "- code-review - Review Go changes for common mistakes."; reg.SkillsPrompt() != want {
 		t.Fatalf("SkillsPrompt() = %q, want %q", reg.SkillsPrompt(), want)
 	}
 

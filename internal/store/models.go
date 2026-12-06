@@ -18,7 +18,7 @@ const (
 
 type Session struct {
 	ID, UserID, ActiveChannel, Summary string
-	SummaryCutoffID                    int64 // id последнего сообщения, которое покрывает Summary; 0 — саммари нет
+	SummaryCutoffID                    int64 // id последнего сообщения, которое покрывает Summary; 0 - саммари нет
 	CreatedAt, UpdatedAt               time.Time
 }
 
@@ -56,5 +56,5 @@ type EnqueueTaskParams struct {
 	SourceChannel string
 	Kind          string
 	Payload       json.RawMessage
-	RunAt         time.Time // если zero — возьмётся текущее время в БД/коде
+	RunAt         time.Time // если zero - возьмётся текущее время в БД/коде
 }

@@ -8,7 +8,7 @@ import (
 	"personal-ai-assistant/internal/gateway"
 )
 
-// SaveTool — инструмент save_memory: сохраняет воспоминание по запросу модели.
+// SaveTool - инструмент save_memory: сохраняет воспоминание по запросу модели.
 type SaveTool struct {
 	svc    *Service
 	userID string

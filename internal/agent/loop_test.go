@@ -83,7 +83,7 @@ func TestLoadInstructionsUsesWorkspaceRegistry(t *testing.T) {
 		t.Fatalf("LoadInstructions: %v", err)
 	}
 	prompt := AppendSkills(AppendSummary(BuildSystemPrompt("base", instructions), "summary"), registry.SkillsPrompt())
-	for _, want := range []string{"project rules", "summary", "## Доступные скиллы", "- deploy — Deploy the service to staging.", "load_skill"} {
+	for _, want := range []string{"project rules", "summary", "## Доступные скиллы", "- deploy - Deploy the service to staging.", "load_skill"} {
 		if !strings.Contains(prompt, want) {
 			t.Errorf("system prompt %q missing %q", prompt, want)
 		}
@@ -97,8 +97,8 @@ func TestAppendSkills(t *testing.T) {
 	if got := AppendSkills("prompt", "  "); got != "prompt" {
 		t.Fatalf("AppendSkills with blank list = %q, want unchanged prompt", got)
 	}
-	got := AppendSkills("prompt", "- a — Does a.")
-	if !strings.HasPrefix(got, "prompt\n\n## Доступные скиллы\n") || !strings.HasSuffix(got, "\n- a — Does a.") {
+	got := AppendSkills("prompt", "- a - Does a.")
+	if !strings.HasPrefix(got, "prompt\n\n## Доступные скиллы\n") || !strings.HasSuffix(got, "\n- a - Does a.") {
 		t.Fatalf("AppendSkills = %q", got)
 	}
 }
@@ -190,7 +190,7 @@ func TestBuildGatewayMessagesRepairsDanglingToolCalls(t *testing.T) {
 	msgs, err := buildGatewayMessages("sys", []store.Message{
 		{ID: 1, Role: "user", Content: "запусти команду"},
 		{ID: 2, Role: "assistant", Content: "Проверяю.", ToolCalls: rawCalls},
-		// call_1 остался без ответа: ход оборвался. call_unknown — ответ на вызов, которого не было.
+		// call_1 остался без ответа: ход оборвался. call_unknown - ответ на вызов, которого не было.
 		{ID: 3, Role: "tool", ToolCallID: "call_2", Content: `{"now":"2026-12-06T13:28:00Z"}`},
 		{ID: 4, Role: "tool", ToolCallID: "call_unknown", Content: `{"stray":true}`},
 		{ID: 5, Role: "user", Content: "qwe"},
@@ -209,12 +209,12 @@ func TestBuildGatewayMessagesRepairsDanglingToolCalls(t *testing.T) {
 	}
 }
 
-// guardedStubTool — stubTool, вызов которого требует подтверждения пользователя.
+// guardedStubTool - stubTool, вызов которого требует подтверждения пользователя.
 type guardedStubTool struct{ stubTool }
 
 func (guardedStubTool) RequiresApproval() bool { return true }
 
-// newToolCallGateway отвечает на первый запрос хода вызовом call, на остальные — финальным
+// newToolCallGateway отвечает на первый запрос хода вызовом call, на остальные - финальным
 // ответом. Возвращает запросы хода по порядку.
 func newToolCallGateway(t *testing.T, call gateway.ToolCall) (*gateway.Client, func() []gateway.ChatRequest) {
 	t.Helper()
@@ -250,7 +250,7 @@ func newToolCallGateway(t *testing.T, call gateway.ToolCall) (*gateway.Client, f
 	}
 }
 
-// Ход оборвался после того, как сообщение ассистента с tool_calls уже сохранено (здесь — ошибка
+// Ход оборвался после того, как сообщение ассистента с tool_calls уже сохранено (здесь - ошибка
 // подтверждения). Следующий ход должен пройти: вызов без результата закрывается синтетическим
 // ответом, а не уходит шлюзу как есть.
 func TestRunTurn_RecoversAfterInterruptedToolTurn(t *testing.T) {

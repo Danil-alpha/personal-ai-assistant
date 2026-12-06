@@ -25,11 +25,11 @@ const (
 	maxCompatLen      = 500
 )
 
-// namePattern — имя скилла: строчные латинские буквы, цифры и одиночные дефисы,
+// namePattern - имя скилла: строчные латинские буквы, цифры и одиночные дефисы,
 // без дефиса в начале и конце (см. спецификацию).
 var namePattern = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
-// Skill — один скилл: метаданные из YAML-шапки и Markdown-тело.
+// Skill - один скилл: метаданные из YAML-шапки и Markdown-тело.
 type Skill struct {
 	Name          string
 	Description   string
@@ -37,13 +37,13 @@ type Skill struct {
 	Compatibility string
 	Metadata      map[string]string
 	AllowedTools  string
-	// Dir — относительный путь каталога скилла, например "skills/pdf-processing".
+	// Dir - относительный путь каталога скилла, например "skills/pdf-processing".
 	Dir string
-	// Body — инструкции после шапки.
+	// Body - инструкции после шапки.
 	Body string
 }
 
-// Catalog — скиллы, найденные в workspace.
+// Catalog - скиллы, найденные в workspace.
 type Catalog struct {
 	skills []Skill
 	byName map[string]Skill
@@ -107,7 +107,7 @@ func (c *Catalog) Get(name string) (Skill, bool) {
 	return skill, ok
 }
 
-// Prompt возвращает список скиллов вида "name — description" для системного промпта.
+// Prompt возвращает список скиллов вида "name - description" для системного промпта.
 // Возвращается только метаданные: полное тело модель загружает через load_skill.
 func (c *Catalog) Prompt() string {
 	if len(c.skills) == 0 {
@@ -115,7 +115,7 @@ func (c *Catalog) Prompt() string {
 	}
 	var out strings.Builder
 	for _, skill := range c.skills {
-		fmt.Fprintf(&out, "- %s — %s\n", skill.Name, skill.Description)
+		fmt.Fprintf(&out, "- %s - %s\n", skill.Name, skill.Description)
 	}
 	return strings.TrimRight(out.String(), "\n")
 }
@@ -173,7 +173,7 @@ type frontmatter struct {
 
 // Parse разбирает содержимое SKILL.md: YAML-шапку между линиями --- и Markdown-тело.
 // Проверяет обязательные поля и ограничения спецификации, кроме соответствия имени
-// каталогу — его проверяет Load, потому что знает имя каталога.
+// каталогу - его проверяет Load, потому что знает имя каталога.
 func Parse(content string) (Skill, error) {
 	head, body, err := splitFrontmatter(content)
 	if err != nil {

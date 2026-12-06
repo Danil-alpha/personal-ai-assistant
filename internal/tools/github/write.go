@@ -10,7 +10,7 @@ import (
 	"personal-ai-assistant/internal/gateway"
 )
 
-// Write — инструмент github_write: POST, PATCH, PUT и DELETE к GitHub API.
+// Write - инструмент github_write: POST, PATCH, PUT и DELETE к GitHub API.
 // Меняет внешнее состояние, поэтому требует подтверждения пользователя.
 type Write struct {
 	client *client

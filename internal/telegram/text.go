@@ -7,9 +7,9 @@ import (
 )
 
 const (
-	// maxMessageChars — лимит Telegram на длину текста сообщения.
+	// maxMessageChars - лимит Telegram на длину текста сообщения.
 	maxMessageChars = 4096
-	// messagesPerAction — сколько частей отправляем до повторного sendChatAction.
+	// messagesPerAction - сколько частей отправляем до повторного sendChatAction.
 	messagesPerAction = 3
 )
 
@@ -33,7 +33,7 @@ func truncateRunes(value string, max int) string {
 }
 
 // splitMessage делит текст на части по лимиту Telegram, стараясь рвать по переводу строки,
-// затем по пробелу, и только в крайнем случае — посреди слова.
+// затем по пробелу, и только в крайнем случае - посреди слова.
 func splitMessage(text string, limit int) []string {
 	text = strings.TrimSpace(text)
 	if text == "" {

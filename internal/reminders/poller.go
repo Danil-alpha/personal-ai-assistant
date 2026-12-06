@@ -12,12 +12,12 @@ import (
 )
 
 const (
-	// DefaultInterval — как часто поллер проверяет дозревшие напоминания.
+	// DefaultInterval - как часто поллер проверяет дозревшие напоминания.
 	DefaultInterval = 30 * time.Second
 	pollBatch       = 10
-	// retryDelay — пауза перед повторной попыткой доставки при сбое.
+	// retryDelay - пауза перед повторной попыткой доставки при сбое.
 	retryDelay = time.Minute
-	// maxRetryAge — как долго с момента создания задача может повторяться, потом помечается failed.
+	// maxRetryAge - как долго с момента создания задача может повторяться, потом помечается failed.
 	maxRetryAge = 24 * time.Hour
 	// notifyTimeout ограничивает одну попытку доставки.
 	notifyTimeout = 30 * time.Second
@@ -36,7 +36,7 @@ func (f NotifierFunc) Notify(ctx context.Context, chatID int64, text string) err
 	return f(ctx, chatID, text)
 }
 
-// ClaimStore — часть store.Store, нужная поллеру; интерфейс для подмены в тестах.
+// ClaimStore - часть store.Store, нужная поллеру; интерфейс для подмены в тестах.
 type ClaimStore interface {
 	ClaimDueReminders(ctx context.Context, sourceChannel string, limit int) ([]store.Task, error)
 	MarkTaskDone(ctx context.Context, taskID int64) error

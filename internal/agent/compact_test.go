@@ -27,7 +27,7 @@ func TestTrimHistory(t *testing.T) {
 	if got := trimHistory(history, 10); len(got) != 6 {
 		t.Fatalf("history within limit = %d messages, want all 6", len(got))
 	}
-	// Граница прошла по связке «вызов инструмента — результат»: осиротевшие результаты отбрасываются.
+	// Граница прошла по связке «вызов инструмента - результат»: осиротевшие результаты отбрасываются.
 	got := trimHistory(history, 4)
 	if len(got) != 3 || got[0].ID != 4 || got[1].ID != 5 || got[2].ID != 6 {
 		t.Fatalf("trimmed history = %+v, want messages 4..6", got)
@@ -47,7 +47,7 @@ func TestRenderSummaryInput(t *testing.T) {
 	}
 }
 
-// newCompactionGateway отвечает на запрос сжатия (без инструментов) константой, а на ход — финальным ответом.
+// newCompactionGateway отвечает на запрос сжатия (без инструментов) константой, а на ход - финальным ответом.
 // Возвращает число запросов сжатия и последний запрос хода.
 func newCompactionGateway(t *testing.T, failSummaries bool) (*gateway.Client, func() (lastChat gateway.ChatRequest, summaries int)) {
 	t.Helper()
@@ -140,7 +140,7 @@ func TestCompactHistory(t *testing.T) {
 			got.Summary, got.SummaryCutoffID, "SUMMARY", ids[5])
 	}
 
-	// Следующий ход: саммари уходит в системном промпте, сжатые сообщения — нет.
+	// Следующий ход: саммари уходит в системном промпте, сжатые сообщения - нет.
 	res, err := runner.RunTurn(ctx, sess.ID, "новый вопрос")
 	if err != nil {
 		t.Fatalf("RunTurn: %v", err)

@@ -12,7 +12,7 @@ func TestLoadInstructions_OnlyAgentsMd(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "AGENTS.md"), []byte("Project guidance"), 0o600); err != nil {
 		t.Fatalf("write AGENTS.md: %v", err)
 	}
-	// SKILL.md в корне — не инструкция уровня каталога: скиллы живут в skills/<name>/.
+	// SKILL.md в корне - не инструкция уровня каталога: скиллы живут в skills/<name>/.
 	if err := os.WriteFile(filepath.Join(root, "SKILL.md"), []byte("Not a skill"), 0o600); err != nil {
 		t.Fatalf("write SKILL.md: %v", err)
 	}

@@ -16,11 +16,11 @@ import (
 )
 
 const (
-	// channelName — значение sessions.active_channel для сессий бота.
+	// channelName - значение sessions.active_channel для сессий бота.
 	channelName = "telegram"
-	// pollTimeout — длительность long polling одного getUpdates.
+	// pollTimeout - длительность long polling одного getUpdates.
 	pollTimeout = 30 * time.Second
-	// minRetryDelay и maxRetryDelay — границы экспоненциальной паузы при сбоях сети.
+	// minRetryDelay и maxRetryDelay - границы экспоненциальной паузы при сбоях сети.
 	minRetryDelay = time.Second
 	maxRetryDelay = 30 * time.Second
 )
@@ -40,7 +40,7 @@ type Bot struct {
 	turns  map[int64]*sync.Mutex
 }
 
-// Options — параметры создания бота.
+// Options - параметры создания бота.
 type Options struct {
 	Client   *Client
 	Runner   *agent.Runner
@@ -211,7 +211,7 @@ func (b *Bot) resolveApprovalByText(ctx context.Context, chatID int64, msg Messa
 		return false
 	}
 
-	// /yes и /no — явные команды: решение принимаем даже без reply на сообщение с кнопками.
+	// /yes и /no - явные команды: решение принимаем даже без reply на сообщение с кнопками.
 	isCommand := strings.HasPrefix(strings.TrimSpace(msg.Text), "/")
 
 	var note string
@@ -304,14 +304,14 @@ func (b *Bot) handleCommand(ctx context.Context, chatID int64, text string) bool
 		_, err := b.client.SendMessage(replyCtx, SendMessageParams{
 			ChatID: chatID,
 			Text: "Привет! Я ассистент разработчика в вашем workspace.\n\n" +
-				"Пишите задачу обычным сообщением — агент выполнит её и покажет результат.\n" +
+				"Пишите задачу обычным сообщением - агент выполнит её и покажет результат.\n" +
 				"Изменения файлов и команды требуют подтверждения: нажмите кнопку под запросом " +
 				"или ответьте на него текстом «да» / «нет».\n\n" +
 				"Команды:\n" +
-				"/new — начать новую сессию (история начнётся с чистого листа)\n" +
-				"/status — текущая сессия и размер истории\n" +
-				"/help — эта справка\n" +
-				"/yes и /no — разрешить или отклонить висящий запрос подтверждения",
+				"/new - начать новую сессию (история начнётся с чистого листа)\n" +
+				"/status - текущая сессия и размер истории\n" +
+				"/help - эта справка\n" +
+				"/yes и /no - разрешить или отклонить висящий запрос подтверждения",
 		})
 		b.logCommandError(err)
 		return true
@@ -360,7 +360,7 @@ func (b *Bot) handleCommand(ctx context.Context, chatID int64, text string) bool
 		return true
 	}
 
-	// Неизвестная команда — пусть агент ответит сам (модель видит текст как запрос).
+	// Неизвестная команда - пусть агент ответит сам (модель видит текст как запрос).
 	return false
 }
 

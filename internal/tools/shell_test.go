@@ -10,7 +10,7 @@ import (
 
 func TestShellToolDecodesConsoleOutput(t *testing.T) {
 	if runtime.GOOS != "windows" {
-		t.Skip("локальная оболочка на Windows — PowerShell, пишущий кириллицу в кодировке консоли")
+		t.Skip("локальная оболочка на Windows - PowerShell, пишущий кириллицу в кодировке консоли")
 	}
 	tool := NewShellTool(ShellOptions{WorkspaceRoot: t.TempDir()})
 

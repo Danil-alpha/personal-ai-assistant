@@ -6,12 +6,12 @@ import (
 	"strings"
 )
 
-// dropBlocks — содержимое этих элементов не является видимым текстом.
+// dropBlocks - содержимое этих элементов не является видимым текстом.
 var dropBlocks = regexp.MustCompile(`(?is)<(script|style|noscript|svg|head|template|iframe)\b[^>]*>.*?</(script|style|noscript|svg|head|template|iframe)>`)
 
 var htmlComment = regexp.MustCompile(`(?s)<!--.*?-->`)
 
-// blockTags — блочные элементы заменяются на перевод строки, чтобы абзацы не склеивались.
+// blockTags - блочные элементы заменяются на перевод строки, чтобы абзацы не склеивались.
 var blockTags = regexp.MustCompile(`(?i)</?(p|div|br|li|ul|ol|h[1-6]|tr|td|th|table|section|article|header|footer|nav|blockquote|pre|hr|article|aside|main|dl|dt|dd|address|figure|figcaption)\b[^>]*>`)
 
 var anyTag = regexp.MustCompile(`(?s)<[^>]*>`)

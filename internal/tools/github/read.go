@@ -10,7 +10,7 @@ import (
 	"personal-ai-assistant/internal/gateway"
 )
 
-// Read — инструмент github_read: GET-запросы к GitHub API. Состояние не меняет,
+// Read - инструмент github_read: GET-запросы к GitHub API. Состояние не меняет,
 // подтверждение не требуется.
 type Read struct {
 	client *client

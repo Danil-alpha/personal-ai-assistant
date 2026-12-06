@@ -10,6 +10,7 @@ import (
 )
 
 type Config struct {
+	MaxAgentSteps        int
 	DatabaseURL          string
 	LiteLLMURL           string
 	LiteLLMMasterKey     string
@@ -46,6 +47,7 @@ func Load() (*Config, error) {
 	}
 
 	cfg := &Config{
+		MaxAgentSteps:        getEnvInt("MAX_AGENT_STEPS", 12),
 		DatabaseURL:          os.Getenv("DATABASE_URL"),
 		LiteLLMURL:           getEnvOrDefault("LITELLM_URL", "http://localhost:4000"),
 		SearchURL:            getEnvOrDefault("SEARXNG_URL", "http://localhost:8888"),

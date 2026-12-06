@@ -63,6 +63,7 @@ searxng/           - конфигурация локального метапо�
 | `LITELLM_MASTER_KEY` | да | Ключ шлюза; без него `config.Load` падает |
 | `LITELLM_URL` | нет | Адрес шлюза, по умолчанию `http://localhost:4000` |
 | `DEFAULT_MODEL` | нет | Основная модель, по умолчанию `default-chat` |
+| `MAX_AGENT_STEPS` | нет | Максимум шагов модели за ход, по умолчанию `12`; включает последовательные tool calls |
 | `FAST_MODEL` | нет | Вспомогательная модель, по умолчанию `fast-helper` |
 | `EMBEDDING_MODEL` | нет | Модель эмбеддингов, по умолчанию `default-embedding` |
 | `EMBEDDING_DIMS` | нет | Размерность вектора, по умолчанию `1536` |

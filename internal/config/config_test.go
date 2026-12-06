@@ -21,6 +21,28 @@ func TestLoad_MemoryDefaults(t *testing.T) {
 	}
 }
 
+func TestLoad_MaxAgentSteps(t *testing.T) {
+	t.Setenv("LITELLM_MASTER_KEY", "test-key")
+	t.Setenv("MAX_AGENT_STEPS", "")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.MaxAgentSteps != 12 {
+		t.Fatalf("MaxAgentSteps default = %d, want 12", cfg.MaxAgentSteps)
+	}
+
+	t.Setenv("MAX_AGENT_STEPS", "18")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.MaxAgentSteps != 18 {
+		t.Fatalf("MaxAgentSteps = %d, want 18", cfg.MaxAgentSteps)
+	}
+}
+
 func TestLoad_SearchURL(t *testing.T) {
 	t.Setenv("LITELLM_MASTER_KEY", "test-key")
 	t.Setenv("SEARXNG_URL", "")

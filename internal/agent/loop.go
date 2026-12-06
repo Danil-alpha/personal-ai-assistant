@@ -28,7 +28,7 @@ type Config struct {
 
 func (c Config) withDefaults() Config {
 	if c.MaxSteps <= 0 {
-		c.MaxSteps = 6
+		c.MaxSteps = 12
 	}
 	if c.HistoryLimit <= 0 {
 		c.HistoryLimit = 50

@@ -62,7 +62,7 @@ func run(logger *slog.Logger) error {
 	runner := agent.NewRunner(agent.Config{
 		Model:        cfg.DefaultModel,
 		SystemPrompt: systemPrompt,
-		MaxSteps:     6,
+		MaxSteps:     cfg.MaxAgentSteps,
 		HistoryLimit: messageLimit,
 	}, st, gw, fileReg, recaller, logger)
 

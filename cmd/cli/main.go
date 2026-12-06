@@ -15,6 +15,7 @@ import (
 	"personal-ai-assistant/internal/memory"
 	"personal-ai-assistant/internal/store"
 	"personal-ai-assistant/internal/tools"
+	"personal-ai-assistant/internal/tools/web"
 )
 
 const (
@@ -71,11 +72,16 @@ func run(logger *slog.Logger) error {
 	cleanupTools := tools.RegisterExtensions(ctx, registry, cfg, logger)
 	defer cleanupTools()
 
+	// Веб-инструменты зависят от внешнего сервиса (SearXNG), поэтому регистрируются здесь.
+	webCfg := web.Config{SearchURL: cfg.SearchURL}
+	registry.Register(web.NewSearch(webCfg))
+	registry.Register(web.NewFetch(webCfg))
+
 	instructions, err := registry.LoadInstructions()
 	if err != nil {
 		return fmt.Errorf("load workspace instructions: %w", err)
 	}
-	fullSystemPrompt := agent.BuildSystemPrompt(systemPrompt, instructions)
+	fullSystemPrompt := agent.AppendSkills(agent.BuildSystemPrompt(systemPrompt, instructions), registry.SkillsPrompt())
 
 	gw := gateway.NewClient(cfg.LiteLLMURL, cfg.LiteLLMMasterKey)
 

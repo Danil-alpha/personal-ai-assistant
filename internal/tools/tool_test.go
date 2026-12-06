@@ -50,7 +50,7 @@ func TestRegistry_DefaultTools(t *testing.T) {
 		names[i] = def.Function.Name
 	}
 
-	want := []string{"edit_file", "get_current_time", "list_dir", "load_instructions", "read_file", "search_files", "tree", "write_file"}
+	want := []string{"edit_file", "get_current_time", "list_dir", "load_instructions", "load_skill", "read_file", "search_files", "tree", "write_file"}
 	if !reflect.DeepEqual(names, want) {
 		t.Fatalf("default tools = %v, want %v", names, want)
 	}
@@ -70,7 +70,7 @@ func TestRegistry_DefinitionsAreSorted(t *testing.T) {
 		names[i] = def.Function.Name
 	}
 
-	want := []string{"alpha", "edit_file", "get_current_time", "list_dir", "load_instructions", "read_file", "search_files", "tree", "write_file", "zeta"}
+	want := []string{"alpha", "edit_file", "get_current_time", "list_dir", "load_instructions", "load_skill", "read_file", "search_files", "tree", "write_file", "zeta"}
 	if !reflect.DeepEqual(names, want) {
 		t.Fatalf("names = %v, want %v", names, want)
 	}
@@ -185,12 +185,61 @@ func TestRegistry_RequiresApproval(t *testing.T) {
 		"tree":             false,
 		"search_files":     false,
 		"load_instructions": false,
+		"load_skill":        false,
 		"get_current_time": false,
 		"missing_tool":     false,
 	} {
 		if got := reg.RequiresApproval(name); got != want {
 			t.Errorf("RequiresApproval(%q) = %v, want %v", name, got, want)
 		}
+	}
+}
+
+func TestRegistry_Skills(t *testing.T) {
+	root := t.TempDir()
+	writeInstructions(t, root, "skills/code-review/SKILL.md", "---\nname: code-review\ndescription: Review Go changes for common mistakes.\n---\nRun go vet and go test. See references/CHECKLIST.md.\n")
+	writeInstructions(t, root, "skills/code-review/references/CHECKLIST.md", "# Checklist\n- Check error handling.\n")
+
+	reg, err := NewRegistry(root)
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
+	}
+
+	if want := "- code-review — Review Go changes for common mistakes."; reg.SkillsPrompt() != want {
+		t.Fatalf("SkillsPrompt() = %q, want %q", reg.SkillsPrompt(), want)
+	}
+
+	out, err := reg.Execute(context.Background(), "load_skill", json.RawMessage(`{"name":"code-review"}`))
+	if err != nil {
+		t.Fatalf("load_skill: %v", err)
+	}
+	for _, want := range []string{`Skill "code-review" from skills/code-review`, "Run go vet and go test."} {
+		if !strings.Contains(out, want) {
+			t.Errorf("load_skill output missing %q:\n%s", want, out)
+		}
+	}
+
+	// Ресурсы скилла (третий уровень прогрессивной загрузки) читаются обычным read_file.
+	ref, err := reg.Execute(context.Background(), "read_file", json.RawMessage(`{"path":"skills/code-review/references/CHECKLIST.md"}`))
+	if err != nil {
+		t.Fatalf("read_file of skill reference: %v", err)
+	}
+	if !strings.Contains(ref, "Check error handling") {
+		t.Fatalf("read_file of skill reference = %q", ref)
+	}
+
+	if _, err := reg.Execute(context.Background(), "load_skill", json.RawMessage(`{"name":"missing"}`)); err == nil {
+		t.Fatal("load_skill with unknown name: expected error, got nil")
+	}
+}
+
+func TestRegistry_WithoutSkills(t *testing.T) {
+	reg, err := NewRegistry(t.TempDir())
+	if err != nil {
+		t.Fatalf("NewRegistry: %v", err)
+	}
+	if reg.SkillsPrompt() != "" {
+		t.Fatalf("SkillsPrompt() = %q, want empty", reg.SkillsPrompt())
 	}
 }
 

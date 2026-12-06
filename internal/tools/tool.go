@@ -10,6 +10,7 @@ import (
 
 	"personal-ai-assistant/internal/gateway"
 	"personal-ai-assistant/internal/tools/filetools"
+	"personal-ai-assistant/internal/tools/skills"
 )
 
 type Tool interface {
@@ -25,8 +26,9 @@ type ApprovalRequired interface {
 }
 
 type Registry struct {
-	root  string
-	tools map[string]Tool
+	root         string
+	tools        map[string]Tool
+	skillCatalog *skills.Catalog
 }
 
 func NewRegistry(root string) (*Registry, error) {
@@ -52,6 +54,13 @@ func NewRegistry(root string) (*Registry, error) {
 		root:  resolved,
 		tools: make(map[string]Tool),
 	}
+
+	catalog, err := skills.Load(resolved)
+	if err != nil {
+		return nil, fmt.Errorf("load skills: %w", err)
+	}
+	registry.skillCatalog = catalog
+
 	registry.Register(filetools.NewReadFile(resolved))
 	registry.Register(filetools.NewWriteFile(resolved))
 	registry.Register(filetools.NewEditFile(resolved))
@@ -59,12 +68,19 @@ func NewRegistry(root string) (*Registry, error) {
 	registry.Register(filetools.NewTree(resolved))
 	registry.Register(filetools.NewSearchFiles(resolved))
 	registry.Register(NewInstructionsTool(registry))
+	registry.Register(NewLoadSkillTool(catalog))
 	registry.Register(CurrentTimeTool{})
 	return registry, nil
 }
 
 func (r *Registry) Root() string {
 	return r.root
+}
+
+// SkillsPrompt возвращает список доступных скиллов "name — description" для системного промпта.
+// Полные инструкции модели нужно запрашивать через инструмент load_skill.
+func (r *Registry) SkillsPrompt() string {
+	return r.skillCatalog.Prompt()
 }
 
 func (r *Registry) Register(t Tool) {

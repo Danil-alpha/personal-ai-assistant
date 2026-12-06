@@ -10,9 +10,9 @@ import (
 	"personal-ai-assistant/internal/tools/sandbox"
 )
 
-// InstructionFileNames — имена файлов, которые агент считывает как инструкции проекта.
-// Порядок важен: файлы перечислены от общего к частному.
-var InstructionFileNames = []string{"AGENTS.md", "SKILL.md"}
+// InstructionFileNames — файлы с инструкциями уровня каталога (стандарт AGENTS.md),
+// от общего к частному.
+var InstructionFileNames = []string{"AGENTS.md"}
 
 // Instruction — текст одного файла инструкций и его расположение в workspace.
 type Instruction struct {
@@ -20,7 +20,7 @@ type Instruction struct {
 	Content string
 }
 
-// LoadInstructions читает AGENTS.md и SKILL.md из корня workspace.
+// LoadInstructions читает AGENTS.md из корня workspace.
 func (r *Registry) LoadInstructions() (string, error) {
 	sections, err := r.collectInstructions(".")
 	if err != nil {
@@ -29,7 +29,7 @@ func (r *Registry) LoadInstructions() (string, error) {
 	return strings.Join(sections, "\n\n"), nil
 }
 
-// LoadInstructionsFor читает файлы инструкций, применимые к файлу или каталогу userPath:
+// LoadInstructionsFor читает AGENTS.md, применимые к файлу или каталогу userPath:
 // сначала файлы из корня workspace, затем из каждого каталога на пути к цели
 // (более глубокие файлы дополняют, а не заменяют корневые). Путь может ещё не существовать —
 // тогда берётся ближайший существующий каталог.
@@ -40,8 +40,6 @@ func (r *Registry) LoadInstructionsFor(userPath string) (string, error) {
 	}
 	_, rel, err := sandbox.Resolve(r.root, userPath)
 	if err != nil {
-		// Несуществующий путь: проверяем через Resolve ближайший существующий предок,
-		// чтобы traversal и symlink-проверки работали и для новых файлов.
 		rel, err = r.resolveMissingRel(userPath)
 		if err != nil {
 			return "", err
@@ -97,7 +95,7 @@ func instructionChain(rel string) []string {
 	return chain
 }
 
-// collectInstructions читает AGENTS.md и SKILL.md из одного каталога.
+// collectInstructions читает файлы инструкций из одного каталога.
 func (r *Registry) collectInstructions(dirRel string) ([]string, error) {
 	var sections []string
 	for _, name := range InstructionFileNames {

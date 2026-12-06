@@ -21,6 +21,28 @@ func TestLoad_MemoryDefaults(t *testing.T) {
 	}
 }
 
+func TestLoad_SearchURL(t *testing.T) {
+	t.Setenv("LITELLM_MASTER_KEY", "test-key")
+	t.Setenv("SEARXNG_URL", "")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.SearchURL != "http://localhost:8888" {
+		t.Fatalf("SearchURL default = %q", cfg.SearchURL)
+	}
+
+	t.Setenv("SEARXNG_URL", "http://searxng:8080")
+	cfg, err = Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.SearchURL != "http://searxng:8080" {
+		t.Fatalf("SearchURL = %q, want override from env", cfg.SearchURL)
+	}
+}
+
 func TestLoad_MemoryFromEnv(t *testing.T) {
 	t.Setenv("LITELLM_MASTER_KEY", "test-key")
 	t.Setenv("EMBEDDING_DIMS", "768")

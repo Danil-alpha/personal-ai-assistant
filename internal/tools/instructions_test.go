@@ -7,12 +7,13 @@ import (
 	"testing"
 )
 
-func TestLoadInstructions_BothFiles(t *testing.T) {
+func TestLoadInstructions_OnlyAgentsMd(t *testing.T) {
 	root := t.TempDir()
 	if err := os.WriteFile(filepath.Join(root, "AGENTS.md"), []byte("Project guidance"), 0o600); err != nil {
 		t.Fatalf("write AGENTS.md: %v", err)
 	}
-	if err := os.WriteFile(filepath.Join(root, "SKILL.md"), []byte("Skill guidance"), 0o600); err != nil {
+	// SKILL.md в корне — не инструкция уровня каталога: скиллы живут в skills/<name>/.
+	if err := os.WriteFile(filepath.Join(root, "SKILL.md"), []byte("Not a skill"), 0o600); err != nil {
 		t.Fatalf("write SKILL.md: %v", err)
 	}
 
@@ -25,28 +26,9 @@ func TestLoadInstructions_BothFiles(t *testing.T) {
 		t.Fatalf("LoadInstructions: %v", err)
 	}
 
-	want := "# AGENTS.md\nProject guidance\n\n# SKILL.md\nSkill guidance"
+	want := "# AGENTS.md\nProject guidance"
 	if got != want {
 		t.Fatalf("LoadInstructions() = %q, want %q", got, want)
-	}
-}
-
-func TestLoadInstructions_OneFile(t *testing.T) {
-	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "SKILL.md"), []byte("Only skill"), 0o600); err != nil {
-		t.Fatalf("write SKILL.md: %v", err)
-	}
-
-	reg, err := NewRegistry(root)
-	if err != nil {
-		t.Fatalf("NewRegistry: %v", err)
-	}
-	got, err := reg.LoadInstructions()
-	if err != nil {
-		t.Fatalf("LoadInstructions: %v", err)
-	}
-	if got != "# SKILL.md\nOnly skill" {
-		t.Fatalf("LoadInstructions() = %q", got)
 	}
 }
 
@@ -82,8 +64,8 @@ func TestLoadInstructions_RejectsOversizedFile(t *testing.T) {
 
 func TestLoadInstructions_RejectsBinaryFile(t *testing.T) {
 	root := t.TempDir()
-	if err := os.WriteFile(filepath.Join(root, "SKILL.md"), []byte{'x', 0, 'y'}, 0o600); err != nil {
-		t.Fatalf("write SKILL.md: %v", err)
+	if err := os.WriteFile(filepath.Join(root, "AGENTS.md"), []byte{'x', 0, 'y'}, 0o600); err != nil {
+		t.Fatalf("write AGENTS.md: %v", err)
 	}
 
 	reg, err := NewRegistry(root)
@@ -100,7 +82,6 @@ func TestLoadInstructionsFor_CombinesHierarchy(t *testing.T) {
 	writeInstructions(t, root, "AGENTS.md", "root rules")
 	writeInstructions(t, root, "internal/AGENTS.md", "internal rules")
 	writeInstructions(t, root, "internal/agent/AGENTS.md", "agent rules")
-	writeInstructions(t, root, "internal/agent/SKILL.md", "agent skill")
 
 	reg, err := NewRegistry(root)
 	if err != nil {
@@ -114,8 +95,7 @@ func TestLoadInstructionsFor_CombinesHierarchy(t *testing.T) {
 
 	want := "# AGENTS.md\nroot rules\n\n" +
 		"# internal/AGENTS.md\ninternal rules\n\n" +
-		"# internal/agent/AGENTS.md\nagent rules\n\n" +
-		"# internal/agent/SKILL.md\nagent skill"
+		"# internal/agent/AGENTS.md\nagent rules"
 	if got != want {
 		t.Fatalf("LoadInstructionsFor() = %q, want %q", got, want)
 	}

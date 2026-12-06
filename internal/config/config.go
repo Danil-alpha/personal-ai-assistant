@@ -13,6 +13,7 @@ type Config struct {
 	DatabaseURL          string
 	LiteLLMURL           string
 	LiteLLMMasterKey     string
+	SearchURL            string // базовый URL локального SearXNG для инструментов web_search
 	DefaultModel         string
 	FastModel            string
 	EmbeddingModel       string
@@ -43,6 +44,7 @@ func Load() (*Config, error) {
 	cfg := &Config{
 		DatabaseURL:          os.Getenv("DATABASE_URL"),
 		LiteLLMURL:           getEnvOrDefault("LITELLM_URL", "http://localhost:4000"),
+		SearchURL:            getEnvOrDefault("SEARXNG_URL", "http://localhost:8888"),
 		LiteLLMMasterKey:     os.Getenv("LITELLM_MASTER_KEY"),
 		DefaultModel:         getEnvOrDefault("DEFAULT_MODEL", "default-chat"),
 		FastModel:            getEnvOrDefault("FAST_MODEL", "fast-helper"),

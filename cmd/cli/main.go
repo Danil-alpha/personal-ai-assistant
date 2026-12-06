@@ -21,7 +21,7 @@ import (
 const (
 	userID       = "local"
 	channel      = "cli"
-	systemPrompt = "Ты персональный ИИ-ассистент разработчика. Отвечай кратко и по делу. Если нужны фактические данные или действия — используй доступные инструменты. Изменения файлов требуют подтверждения пользователя: если вызов отклонён, не повторяй его, а уточни у пользователя, что сделать."
+	systemPrompt = "Ты персональный ИИ-ассистент разработчика. Отвечай кратко и по делу. Если нужны фактические данные или действия — используй доступные инструменты. Изменения файлов и выполнение shell-команд требуют подтверждения пользователя: если вызов отклонён, не повторяй его, а уточни у пользователя, что сделать."
 	messageLimit = 50
 )
 
@@ -51,19 +51,8 @@ func run(logger *slog.Logger) error {
 		return fmt.Errorf("get or create session: %w", err)
 	}
 
-	fmt.Print("Сообщение: ")
+	printBanner(session.ID)
 	stdin := bufio.NewReader(os.Stdin)
-	line, err := stdin.ReadString('\n')
-	if err != nil && strings.TrimSpace(line) == "" {
-		if err != io.EOF {
-			return fmt.Errorf("read input: %w", err)
-		}
-		return fmt.Errorf("пустой ввод")
-	}
-	prompt := strings.TrimSpace(line)
-	if prompt == "" {
-		return fmt.Errorf("пустое сообщение")
-	}
 
 	registry, err := tools.NewRegistry(".")
 	if err != nil {
@@ -111,13 +100,42 @@ func run(logger *slog.Logger) error {
 		},
 	}, st, gw, registry, memSvc, logger)
 
-	res, err := runner.RunTurn(ctx, session.ID, prompt)
-	if err != nil {
-		return fmt.Errorf("run agent turn: %w", err)
+	for {
+		fmt.Print("Сообщение: ")
+		line, readErr := stdin.ReadString('\n')
+		if readErr != nil && strings.TrimSpace(line) == "" {
+			if readErr != io.EOF {
+				return fmt.Errorf("read input: %w", readErr)
+			}
+			fmt.Println()
+			return nil
+		}
+		prompt := strings.TrimSpace(line)
+		switch prompt {
+		case "":
+			continue
+		case "/exit", "/quit":
+			fmt.Println("Выход.")
+			return nil
+		}
+
+		res, err := runner.RunTurn(ctx, session.ID, prompt)
+		if err != nil {
+			fmt.Printf("\n[ошибка хода] %v\n\n", err)
+			continue
+		}
+
+		fmt.Printf("\nОтвет ассистента (шагов: %d):\n%s\n\n", res.Steps, res.Reply)
+		runner.CompactHistory(ctx, session.ID)
 	}
+}
 
-	fmt.Printf("\nОтвет ассистента (шагов: %d):\n%s\n", res.Steps, res.Reply)
-
-	runner.CompactHistory(ctx, session.ID)
-	return nil
+// printBanner выводит шапку CLI: режим работы и подсказки по командам.
+func printBanner(sessionID any) {
+	sid := fmt.Sprintf("%s", sessionID)
+	if len(sid) > 8 {
+		sid = sid[:8]
+	}
+	fmt.Println("=== Персональный ИИ-ассистент разработчика (CLI) ===")
+	fmt.Printf("Сессия: %s. /exit — выход.\n\n", sid)
 }

@@ -31,3 +31,8 @@ general_settings:
 litellm_settings:
   drop_params: true
   set_verbose: false
+  # OpenTelemetry-трассировка всех вызовов моделей (экспорт в Jaeger, адрес — в docker-compose.yml).
+  otel: true
+  # Глобальный бюджет шлюза в долларах на период: защита от неконтролируемого расхода.
+  max_budget: 100
+  budget_duration: 30d

@@ -27,6 +27,12 @@ services:
       - .env
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-assistant}:${POSTGRES_PASSWORD:-assistant_secret_pass}@postgres:5432/litellm_db
+      # OpenTelemetry: экспорт трассировок вызовов моделей в Jaeger (см. сервис jaeger).
+      LITELLM_OTEL_V2: "true"
+      OTEL_EXPORTER_OTEL_ENDPOINT: http://jaeger:4318/v1/traces
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://jaeger:4318/v1/traces
+      OTEL_EXPORTER_OTLP_PROTOCOL: otlp_http
+      OTEL_SERVICE_NAME: assistant-litellm
     ports:
       - "4000:4000"
     volumes:
@@ -53,6 +59,16 @@ services:
       - CHOWN
       - SETGID
       - SETUID
+
+  jaeger:
+    # Трассировка вызовов LLM-шлюза: LiteLLM экспортирует span'ы в Jaeger (OTLP).
+    # UI: http://localhost:16686, сервис — assistant-litellm.
+    image: quay.io/jaegertracing/all-in-one:latest
+    container_name: assistant-jaeger
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"
 
 volumes:
   pg_data:

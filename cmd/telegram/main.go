@@ -14,6 +14,7 @@ import (
 	"personal-ai-assistant/internal/config"
 	"personal-ai-assistant/internal/gateway"
 	"personal-ai-assistant/internal/memory"
+	"personal-ai-assistant/internal/reminders"
 	"personal-ai-assistant/internal/store"
 	"personal-ai-assistant/internal/telegram"
 	"personal-ai-assistant/internal/tools"
@@ -78,6 +79,9 @@ func run(logger *slog.Logger) error {
 		registry.Register(memory.NewSaveTool(memSvc, memoryUserID(cfg)))
 	}
 
+	// Напоминания: инструмент пишет в общую очередь tasks, доставку выполняет поллер ниже.
+	registry.Register(reminders.NewTool(st))
+
 	client := telegram.NewClient(cfg.TelegramBotToken)
 	// Approver создаётся заранее: он же обрабатывает нажатия кнопок в polling-цикле.
 	approver := telegram.NewChannelApprover(client, 0, logger)
@@ -107,6 +111,14 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("init telegram bot: %w", err)
 	}
+
+	// Доставка напоминаний — сам бот: поллер в этом же процессе забирает дозревшие задачи
+	// kind=reminder и шлёт их в чат, поэтому cmd/worker для них не нужен.
+	notifier := reminders.NotifierFunc(func(ctx context.Context, chatID int64, text string) error {
+		_, err := client.SendMessage(ctx, telegram.SendMessageParams{ChatID: chatID, Text: text})
+		return err
+	})
+	go reminders.NewPoller(st, notifier, reminders.ChannelTelegram, logger).Run(ctx)
 
 	logger.Info("starting telegram bot",
 		"model", cfg.DefaultModel,

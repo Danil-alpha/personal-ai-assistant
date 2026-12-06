@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
@@ -13,6 +14,7 @@ import (
 	"personal-ai-assistant/internal/config"
 	"personal-ai-assistant/internal/gateway"
 	"personal-ai-assistant/internal/memory"
+	"personal-ai-assistant/internal/reminders"
 	"personal-ai-assistant/internal/store"
 	"personal-ai-assistant/internal/tools"
 	"personal-ai-assistant/internal/tools/web"
@@ -66,6 +68,9 @@ func run(logger *slog.Logger) error {
 	registry.Register(web.NewSearch(webCfg))
 	registry.Register(web.NewFetch(webCfg))
 
+	// Напоминания: инструмент пишет в общую очередь tasks, показ просроченных — ниже в REPL.
+	registry.Register(reminders.NewTool(st))
+
 	instructions, err := registry.LoadInstructions()
 	if err != nil {
 		return fmt.Errorf("load workspace instructions: %w", err)
@@ -101,6 +106,7 @@ func run(logger *slog.Logger) error {
 	}, st, gw, registry, memSvc, logger)
 
 	for {
+		printDueReminders(ctx, st)
 		fmt.Print("Сообщение: ")
 		line, readErr := stdin.ReadString('\n')
 		if readErr != nil && strings.TrimSpace(line) == "" {
@@ -119,7 +125,8 @@ func run(logger *slog.Logger) error {
 			return nil
 		}
 
-		res, err := runner.RunTurn(ctx, session.ID, prompt)
+		turnCtx := reminders.WithContext(ctx, reminders.SessionContext{SessionID: session.ID, Channel: reminders.ChannelCLI})
+		res, err := runner.RunTurn(turnCtx, session.ID, prompt)
 		if err != nil {
 			fmt.Printf("\n[ошибка хода] %v\n\n", err)
 			continue
@@ -138,4 +145,26 @@ func printBanner(sessionID any) {
 	}
 	fmt.Println("=== Персональный ИИ-ассистент разработчика (CLI) ===")
 	fmt.Printf("Сессия: %s. /exit — выход.\n\n", sid)
+}
+
+// printDueReminders показывает дозревшие напоминания канала CLI и помечает их выполненными.
+// Пуш в закрытый терминал доставить нельзя, поэтому напоминание показывается при запуске
+// и между ходами; сбой между показом и пометкой приведёт к повторному показу, а не к потере.
+func printDueReminders(ctx context.Context, st *store.Store) {
+	tasks, err := st.ListDueReminders(ctx, reminders.ChannelCLI)
+	if err != nil {
+		fmt.Printf("[напоминания] ошибка чтения: %v\n", err)
+		return
+	}
+	for _, t := range tasks {
+		var pl reminders.Payload
+		if err := json.Unmarshal(t.Payload, &pl); err != nil {
+			fmt.Printf("[напоминания] задача %d: повреждённый payload: %v\n", t.ID, err)
+		} else {
+			fmt.Printf("\n⏰ Напоминание (назначено на %s):\n%s\n", t.RunAt.Local().Format("02.01.2006 15:04"), pl.Text)
+		}
+		if err := st.MarkTaskDone(ctx, t.ID); err != nil {
+			fmt.Printf("[напоминания] задача %d: не удалось пометить выполненной: %v\n", t.ID, err)
+		}
+	}
 }

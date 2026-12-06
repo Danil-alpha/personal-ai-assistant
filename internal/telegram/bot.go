@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"personal-ai-assistant/internal/agent"
+	"personal-ai-assistant/internal/reminders"
 	"personal-ai-assistant/internal/store"
 )
 
@@ -397,6 +398,12 @@ func (b *Bot) runTurn(ctx context.Context, chatID int64, prompt string) {
 	turnCtx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	turnCtx = WithChatID(turnCtx, chatID)
+	// Инструменты планирования (напоминания) узнают сессию и чат из контекста хода.
+	turnCtx = reminders.WithContext(turnCtx, reminders.SessionContext{
+		SessionID: sess.ID,
+		Channel:   channelName,
+		ChatID:    chatID,
+	})
 
 	// «Печатает…» гаснет примерно через 5 секунд, поэтому обновляем индикатор в фоне.
 	stopTyping := b.startTyping(turnCtx, chatID)

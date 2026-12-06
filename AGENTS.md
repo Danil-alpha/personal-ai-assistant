@@ -11,6 +11,7 @@
 - `internal/tools`: единый контракт и реестр инструментов, файловые инструменты и безопасная работа с workspace.
 - `internal/tools/skills` + `skills/`: стандарт SKILL.md (Agent Skills) — каталог `skills/<имя>/SKILL.md` с YAML-шапкой (name, description), валидацией и прогрессивной загрузкой через инструмент `load_skill`.
 - `internal/tools/web`: `web_search` и `fetch_url` через локальный SearXNG (`SEARXNG_URL`), SSRF-защита: приватные и локальные адреса блокируются на уровне DNS и соединения.
+- `internal/tools/github` + `skills/github`: GitHub REST API — `github_read` (GET, без подтверждения) и `github_write` (POST/PATCH/PUT/DELETE, подтверждение обязательно), токен `GITHUB_TOKEN`, адрес API `GITHUB_API_URL`; скилл содержит порядок работы и шпаргалку по эндпоинтам.
 - `internal/tools/sandbox` + `internal/tools/shell.go`: резолвинг путей внутри workspace, блок-лист секретов, shell-инструмент `run_command` с опциональным запуском в docker-песочнице (`SHELL_SANDBOX_IMAGE`).
 - `internal/store`: доступ к PostgreSQL (`sessions`, `messages`, `memories`, `tasks`).
 - `internal/memory`: долговременные воспоминания — эмбеддинги, поиск через pgvector, подмешивание контекста в ход и инструмент `save_memory`. Инструменты, зависящие от доменного сервиса, живут рядом с сервисом, а не в `internal/tools`; в реестр их регистрирует точка входа (`cmd/cli/main.go`, `cmd/telegram/main.go`).

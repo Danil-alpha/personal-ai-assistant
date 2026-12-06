@@ -17,6 +17,7 @@ import (
 	"personal-ai-assistant/internal/reminders"
 	"personal-ai-assistant/internal/store"
 	"personal-ai-assistant/internal/tools"
+	"personal-ai-assistant/internal/tools/github"
 	"personal-ai-assistant/internal/tools/web"
 )
 
@@ -67,6 +68,11 @@ func run(logger *slog.Logger) error {
 	webCfg := web.Config{SearchURL: cfg.SearchURL}
 	registry.Register(web.NewSearch(webCfg))
 	registry.Register(web.NewFetch(webCfg))
+
+	// GitHub REST API: чтение без подтверждения, изменения — с подтверждением.
+	githubCfg := github.Config{Token: cfg.GitHubToken, BaseURL: cfg.GitHubAPIURL}
+	registry.Register(github.NewRead(githubCfg))
+	registry.Register(github.NewWrite(githubCfg))
 
 	// Напоминания: инструмент пишет в общую очередь tasks, показ просроченных — ниже в REPL.
 	registry.Register(reminders.NewTool(st))

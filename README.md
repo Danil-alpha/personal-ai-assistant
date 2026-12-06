@@ -13,6 +13,7 @@
 - **Стандарт SKILL.md** (спецификация Agent Skills): каталог `skills/<имя>/SKILL.md` с YAML-шапкой (name, description, compatibility), валидацией и прогрессивной загрузкой через `load_skill` (`internal/tools/skills`).
 - **Shell-инструмент `run_command`** с подтверждением перед выполнением: опциональная изоляция в docker-песочнице, кроссплатформенность (PowerShell 7+ на Windows с fallback на 5.1, `sh` на Linux/macOS), таймаут до 300 с.
 - **Веб-поиск без API-ключей**: инструменты `web_search` и `fetch_url` через локальный SearXNG (`internal/tools/web`); SSRF-защита — приватные и локальные адреса блокируются на уровне DNS и соединения.
+- **Интеграция с GitHub**: инструменты `github_read` и `github_write` для GitHub REST API (`internal/tools/github`), скилл `skills/github`; чтение без подтверждения, изменения — с подтверждением и токеном `GITHUB_TOKEN`.
 - **Подключение MCP-серверов** по stdio: инструменты внешнего сервера попадают в общий реестр (`internal/mcp`).
 - **Долговременная память**: факты сохраняются с эмбеддингами и подмешиваются в контекст через pgvector (`internal/memory`).
 - **Сжатие истории (compaction)**: старая часть сессии пересказывается в `sessions.summary`, граница покрытия — `summary_cutoff_message_id`.
@@ -33,7 +34,7 @@ cmd/cli            — CLI-интерфейс (REPL)
 cmd/telegram       — Telegram-бот
 cmd/worker         — фоновый воркер очереди tasks
 internal/agent     — ядро: цикл, контекст, подтверждения, сжатие истории
-internal/tools     — реестр инструментов: файловые, shell, skills, web, instructions
+internal/tools     — реестр инструментов: файловые, shell, skills, web, GitHub, instructions
 internal/memory    — долговременная память (pgvector)
 internal/store     — доступ к PostgreSQL (sessions, messages, memories, tasks)
 internal/gateway   — клиент LiteLLM: единая точка всех вызовов моделей
@@ -73,6 +74,8 @@ searxng/           — конфигурация локального метап�
 | `SHELL_TIMEOUT_SEC` | нет | Таймаут shell-команды (по умолчанию `15`) |
 | `SHELL_SANDBOX_IMAGE` | нет | Образ песочницы; пусто — локальная оболочка |
 | `SEARXNG_URL` | нет | Адрес SearXNG, по умолчанию `http://localhost:8888` |
+| `GITHUB_TOKEN` | нет | Personal access token для GitHub API; нужен для приватных репозиториев и изменений |
+| `GITHUB_API_URL` | нет | Адрес GitHub API, по умолчанию `https://api.github.com` |
 | `TELEGRAM_BOT_TOKEN` | для бота | Токен от @BotFather |
 | `TELEGRAM_ALLOWED_USERS` | нет | Числовые user/chat id через запятую; пусто — доступ всем |
 | `MCP_SERVER_COMMAND` | нет | Команда запуска MCP-сервера |

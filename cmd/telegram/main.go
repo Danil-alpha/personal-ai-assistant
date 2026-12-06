@@ -18,6 +18,7 @@ import (
 	"personal-ai-assistant/internal/store"
 	"personal-ai-assistant/internal/telegram"
 	"personal-ai-assistant/internal/tools"
+	"personal-ai-assistant/internal/tools/github"
 )
 
 const (
@@ -58,11 +59,16 @@ func run(logger *slog.Logger) error {
 	cleanupTools := tools.RegisterExtensions(ctx, registry, cfg, logger)
 	defer cleanupTools()
 
+	// GitHub REST API: чтение без подтверждения, изменения — с подтверждением кнопками.
+	githubCfg := github.Config{Token: cfg.GitHubToken, BaseURL: cfg.GitHubAPIURL}
+	registry.Register(github.NewRead(githubCfg))
+	registry.Register(github.NewWrite(githubCfg))
+
 	instructions, err := registry.LoadInstructions()
 	if err != nil {
 		return fmt.Errorf("load workspace instructions: %w", err)
 	}
-	fullSystemPrompt := agent.BuildSystemPrompt(systemPrompt, instructions)
+	fullSystemPrompt := agent.AppendSkills(agent.BuildSystemPrompt(systemPrompt, instructions), registry.SkillsPrompt())
 
 	gw := gateway.NewClient(cfg.LiteLLMURL, cfg.LiteLLMMasterKey)
 

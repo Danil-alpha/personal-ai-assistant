@@ -26,5 +26,5 @@ func executeToolCall(ctx context.Context, registry *tools.Registry, call gateway
 	if err != nil {
 		return fmt.Sprintf(`{"error":%q}`, err.Error())
 	}
-	return output
+	return strings.ToValidUTF8(output, "\uFFFD")
 }

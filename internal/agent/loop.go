@@ -261,5 +261,43 @@ func buildGatewayMessages(systemPrompt string, history []store.Message) ([]gatew
 		}
 		reqMessages = append(reqMessages, msg)
 	}
-	return reqMessages, nil
+	return repairToolResults(reqMessages), nil
+}
+
+// missingToolResult — ответ на вызов инструмента, результат которого не сохранился.
+const missingToolResult = `{"error":"tool result unavailable: the previous turn was interrupted"}`
+
+// repairToolResults приводит историю к протоколу шлюза: за сообщением ассистента с tool_calls
+// должны идти tool-сообщения с ответом на каждый вызов. Если ход оборвался (упала вставка
+// результата, ошибка подтверждения), в истории остаётся вызов без ответа, и шлюз отклоняет
+// все следующие запросы сессии. Таким вызовам подставляется ответ об ошибке, а ответы
+// на вызовы, которых нет в сообщении, отбрасываются.
+func repairToolResults(messages []gateway.Message) []gateway.Message {
+	repaired := make([]gateway.Message, 0, len(messages))
+	for i := 0; i < len(messages); i++ {
+		repaired = append(repaired, messages[i])
+		calls := messages[i].ToolCalls
+		if messages[i].Role != "assistant" || len(calls) == 0 {
+			continue
+		}
+
+		pending := make(map[string]struct{}, len(calls))
+		for _, call := range calls {
+			pending[call.ID] = struct{}{}
+		}
+		for i+1 < len(messages) && messages[i+1].Role == "tool" {
+			i++
+			if _, ok := pending[messages[i].ToolCallID]; !ok {
+				continue
+			}
+			delete(pending, messages[i].ToolCallID)
+			repaired = append(repaired, messages[i])
+		}
+		for _, call := range calls {
+			if _, ok := pending[call.ID]; ok {
+				repaired = append(repaired, gateway.Message{Role: "tool", ToolCallID: call.ID, Content: missingToolResult})
+			}
+		}
+	}
+	return repaired
 }

@@ -52,7 +52,7 @@ func (t *ShellTool) Definition() gateway.ToolDefinition {
 		Type: "function",
 		Function: gateway.FunctionDefinition{
 			Name:        "run_command",
-			Description: "Execute a shell command in the workspace directory (inside an isolated Docker container when configured) with timeout and output limit.",
+			Description: t.description(),
 			Parameters: map[string]any{
 				"type": "object",
 				"properties": map[string]any{
@@ -72,6 +72,21 @@ func (t *ShellTool) Definition() gateway.ToolDefinition {
 				"required": []string{"command"},
 			},
 		},
+	}
+}
+
+// description называет оболочку, в которой команда выполнится на самом деле: иначе модель
+// предполагает bash в Linux-контейнере и присылает синтаксис, который PowerShell не понимает.
+func (t *ShellTool) description() string {
+	switch {
+	case strings.TrimSpace(t.opts.SandboxImage) != "":
+		return "Execute a shell command (sh -c) in the workspace directory inside an isolated Docker container (Linux, no network), with timeout and output limit."
+	case runtime.GOOS != "windows":
+		return "Execute a shell command (sh -c) in the workspace directory on the host machine, with timeout and output limit."
+	case powerShellName() == "pwsh":
+		return "Execute a PowerShell 7 command in the workspace directory on the host machine, with timeout and output limit. This is PowerShell, not bash or a Linux shell: use PowerShell cmdlets instead of POSIX utilities."
+	default:
+		return "Execute a command in Windows PowerShell 5.1 in the workspace directory on the host machine, with timeout and output limit. This is PowerShell, not bash or a Linux shell: && and || are not supported (separate statements with ;), and POSIX utilities such as grep, head, uname or command -v do not exist."
 	}
 }
 
@@ -113,8 +128,8 @@ func (t *ShellTool) Execute(ctx context.Context, rawArgs json.RawMessage) (strin
 	cmd.Stderr = &stderr
 
 	err = cmd.Run()
-	outStr := truncateOutput(stdout.String(), maxOutputBytes)
-	errStr := truncateOutput(stderr.String(), maxOutputBytes)
+	outStr := truncateOutput(decodeOutput(stdout.Bytes()), maxOutputBytes)
+	errStr := truncateOutput(decodeOutput(stderr.Bytes()), maxOutputBytes)
 
 	var sb strings.Builder
 	if outStr != "" {
@@ -164,12 +179,7 @@ func (t *ShellTool) buildCmd(ctx context.Context, absWorkdir, command string) *e
 	}
 
 	if runtime.GOOS == "windows" {
-		if pwsh, err := exec.LookPath("pwsh"); err == nil {
-			cmd := exec.CommandContext(ctx, pwsh, "-NoProfile", "-NonInteractive", "-Command", command)
-			cmd.Dir = absWorkdir
-			return cmd
-		}
-		cmd := exec.CommandContext(ctx, "powershell", "-NoProfile", "-NonInteractive", "-Command", command)
+		cmd := exec.CommandContext(ctx, powerShellName(), "-NoProfile", "-NonInteractive", "-Command", command)
 		cmd.Dir = absWorkdir
 		return cmd
 	}
@@ -179,12 +189,20 @@ func (t *ShellTool) buildCmd(ctx context.Context, absWorkdir, command string) *e
 	return cmd
 }
 
+// powerShellName - какой PowerShell доступен на хосте: PowerShell 7 (pwsh), если установлен,
+// иначе Windows PowerShell.
+func powerShellName() string {
+	if _, err := exec.LookPath("pwsh"); err == nil {
+		return "pwsh"
+	}
+	return "powershell"
+}
+
 func truncateOutput(s string, limit int) string {
 	s = strings.TrimSpace(s)
 	if len(s) <= limit {
 		return s
 	}
-	// Режем по границе руны, иначе многобайтовый UTF-8 (кириллица) ломается посередине.
 	cut := limit
 	for cut > 0 && !utf8.RuneStart(s[cut]) {
 		cut--

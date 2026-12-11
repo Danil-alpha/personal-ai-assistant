@@ -129,6 +129,15 @@ func run(logger *slog.Logger) error {
 		case "/exit", "/quit":
 			fmt.Println("Выход.")
 			return nil
+		case "/new":
+			created, err := st.CreateSession(ctx, userID, channel)
+			if err != nil {
+				fmt.Printf("\n[ошибка] создать сессию: %v\n\n", err)
+				continue
+			}
+			session = created
+			fmt.Printf("\nНовая сессия: %s.\n\n", shortID(session.ID))
+			continue
 		}
 
 		turnCtx := reminders.WithContext(ctx, reminders.SessionContext{SessionID: session.ID, Channel: reminders.ChannelCLI})
@@ -145,12 +154,16 @@ func run(logger *slog.Logger) error {
 
 // printBanner выводит шапку CLI: режим работы и подсказки по командам.
 func printBanner(sessionID any) {
-	sid := fmt.Sprintf("%s", sessionID)
-	if len(sid) > 8 {
-		sid = sid[:8]
-	}
 	fmt.Println("=== Персональный ИИ-ассистент разработчика (CLI) ===")
-	fmt.Printf("Сессия: %s. /exit - выход.\n\n", sid)
+	fmt.Printf("Сессия: %s. /new - новая сессия, /exit - выход.\n\n", shortID(fmt.Sprintf("%s", sessionID)))
+}
+
+// shortID возвращает первые 8 символов id сессии для показа пользователю.
+func shortID(id string) string {
+	if len(id) > 8 {
+		return id[:8]
+	}
+	return id
 }
 
 // printDueReminders показывает дозревшие напоминания канала CLI и помечает их выполненными.
